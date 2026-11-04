@@ -65,6 +65,12 @@
                                     }
                                 }
 
+                                if($salesProposalStatus == 'Released'){
+                                    echo '<div class="previous me-2">
+                                                <button class="btn btn-info d-none" id="print-credit-memo" type="button">Print Credit Memo</button>
+                                            </div>';
+                                }
+
                                 if(!empty($startDate) && !empty($drNumber) && $salesProposalStatus == 'For DR'){
                                     if($depositStatus == 'Pending'){
                                         echo '<button type="button" class="btn btn-success me-2" id="confirm-deposit">Confirm Deposit Payment</button>';
@@ -1020,6 +1026,7 @@
                         <table id="sales-proposal-deposit-amount-table" class="table table-hover nowrap w-100">
                             <thead>
                             <tr>
+                                <th class="all"></th>
                                 <th>Date</th>
                                 <th>Reference No.</th>
                                 <th>Amount</th>
@@ -1032,19 +1039,19 @@
                     </div>
                     <div class="tab-pane" id="v-additional-job-order">
                         <div class="table-responsive">
-                        <table id="sales-proposal-additional-job-order-table" class="table table-hover nowrap w-100">
-                            <thead>
-                            <tr>
-                                <th>Job Order Number</th>
-                                <th>Job Order Date</th>
-                                <th>Particulars</th>
-                                <th>Cost</th>
-                                <th>Progress</th>
-                                <th>Actions</th>
-                            </tr>
-                            </thead>
-                            <tbody></tbody>
-                        </table>
+                            <table id="sales-proposal-additional-job-order-table" class="table table-hover nowrap w-100">
+                                <thead>
+                                <tr>
+                                    <th>Job Order Number</th>
+                                    <th>Job Order Date</th>
+                                    <th>Particulars</th>
+                                    <th>Cost</th>
+                                    <th>Progress</th>
+                                    <th>Actions</th>
+                                </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
                         </div>
                     </div>
                     <div class="tab-pane" id="v-confirmations">
@@ -1206,32 +1213,46 @@
                                 </div>
                             </div>
                         </div>
-                        
                         <div class="row">
-                        <div class="col-xl-12">
-                            <div class="card">
-                            <div class="card-body py-2">
-                                <ul class="list-group list-group-flush">
-                                <li class="list-group-item px-0 d-flex align-items-center justify-content-between">
-                                    <h5 class="mb-0">Other Document</h5>
-                                    <?php
-                                    if($salesProposalStatus != 'Rejected' && $salesProposalStatus != 'Cancelled' && $salesProposalStatus != 'Released'){
-                                        echo '<button class="btn btn-warning me-2" type="button" data-bs-toggle="offcanvas" data-bs-target="#sales-proposal-other-document-offcanvas" aria-controls="sales-proposal-other-document-offcanvas" id="sales-proposal-other-document">Other Document</button>';
-                                    }
-                                    ?>
-                                    
-                                </li>
-                                <li class="list-group-item px-0">
-                                    <div class="row align-items-center mb-3">
-                                    <div class="col-sm-12 mb-sm-0">
-                                        <embed id="other-document-file" width="100%" height="600" type="application/pdf" />
-                                    </div>                      
+                            <div class="col-xl-12">
+                                <div class="card">
+                                    <div class="card-body py-2">
+                                        <ul class="list-group list-group-flush">
+                                            <li class="list-group-item px-0 d-flex align-items-center justify-content-between">
+                                                <h5 class="mb-0">Other Documents</h5>
+                                                <?php
+                                                    if($salesProposalStatus != 'Rejected' && $salesProposalStatus != 'Cancelled' && $salesProposalStatus != 'Released'){
+                                                        echo '<button class="btn btn-warning me-2" type="button" data-bs-toggle="offcanvas" data-bs-target="#sales-proposal-other-document-offcanvas" aria-controls="sales-proposal-other-document-offcanvas" id="sales-proposal-other-document">Other Document</button>';
+                                                    }
+                                                ?>                                                
+                                            </li>
+                                            <li class="list-group-item px-0">
+                                                <div class="row">
+                                                    <div class="col-xl-12">
+                                                        <div class="table-responsive">
+                                                            <table id="sales-proposal-other-documents-table" class="table table-hover nowrap w-100">
+                                                                <thead>
+                                                                <tr>
+                                                                    <th>Document</th>
+                                                                    <th>Upload Date</th>
+                                                                    <th>Actions</th>
+                                                                </tr>
+                                                                </thead>
+                                                                <tbody></tbody>
+                                                            </table>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div class="row align-items-center mb-3 d-none">
+                                                    <div class="col-sm-12 mb-sm-0">
+                                                        <embed id="other-document-file" width="100%" height="600" type="application/pdf" />
+                                                    </div>                      
+                                                </div>
+                                            </li>
+                                        </ul>
                                     </div>
-                                </li>
-                                </ul>
+                                </div>
                             </div>
-                            </div>
-                        </div>
                         </div>
                     </div>
                     <div class="tab-pane" id="v-summary">

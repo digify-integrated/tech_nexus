@@ -492,7 +492,7 @@ class PartsTransactionController {
             $issuance_for = null;
         }
         
-        if($company_id == '2' || $company_id == '1' || $company_id == '8'){
+        if($company_id == '2' || $company_id == '1' || $company_id == '8' || $company_id == '3' || $company_id == '15'){
             $p_reference_number = $partsTransactionDetails['issuance_no'] ?? '';
         }
         else{
@@ -650,6 +650,9 @@ class PartsTransactionController {
                 else if($company_id == '8'){
                     $reference_number = (int)$this->systemSettingModel->getSystemSetting(50)['value'] + 1;
                 }
+                else if($company_id == '15'){
+                    $reference_number = (int)$this->systemSettingModel->getSystemSetting(55)['value'] + 1;
+                }
                 else{
                     $reference_number = (int)$this->systemSettingModel->getSystemSetting(34)['value'] + 1;
                 }
@@ -661,6 +664,9 @@ class PartsTransactionController {
                 }
                 else if($company_id == '8'){
                     $this->systemSettingModel->updateSystemSettingValue(50, $reference_number, $userID);
+                }
+                else if($company_id == '15'){
+                    $this->systemSettingModel->updateSystemSettingValue(55, $reference_number, $userID);
                 }
                 else{
                     $this->systemSettingModel->updateSystemSettingValue(34, $reference_number, $userID);
@@ -688,6 +694,9 @@ class PartsTransactionController {
                 else if($company_id == '8'){
                     $reference_number = (int)$this->systemSettingModel->getSystemSetting(50)['value'] + 1;
                 }
+                else if($company_id == '15'){
+                    $reference_number = (int)$this->systemSettingModel->getSystemSetting(55)['value'] + 1;
+                }
                 else{
                     $reference_number = (int)$this->systemSettingModel->getSystemSetting(34)['value'] + 1;
                 }
@@ -699,6 +708,9 @@ class PartsTransactionController {
                 }
                 else if($company_id == '8'){
                     $this->systemSettingModel->updateSystemSettingValue(50, $reference_number, $userID);
+                }
+                else if($company_id == '15'){
+                    $this->systemSettingModel->updateSystemSettingValue(55, $reference_number, $userID);
                 }
                 else{
                     $this->systemSettingModel->updateSystemSettingValue(34, $reference_number, $userID);

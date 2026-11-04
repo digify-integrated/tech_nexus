@@ -1323,11 +1323,11 @@ if(isset($_POST['type']) && !empty($_POST['type'])){
                 }
                 else if($company == '15'){
                     $link = 'jaecoo-parts-transaction';
-                    $number = $reference_number;
+                    $number = $issuance_no;
                 }
                 else{
                     $link = 'parts-transaction';
-                    $number = $reference_number;
+                    $number = $issuance_no;
                 }
 
                 $response[] = [
@@ -1420,11 +1420,21 @@ if(isset($_POST['type']) && !empty($_POST['type'])){
                                         </div>';
                 }
 
+                if($customer_type == 'Miscellaneous'){
+                    $c_type = 'Over The Counter';
+                }
+                else if($customer_type == 'Customer'){
+                    $c_type = 'Sales Proposal';
+                }
+                else{
+                    $c_type = $customer_type;
+                }
+
                 $response[] = [
                     'TRANSACTION_ID' => '<a href="'. $link .'.php?id='. $part_transaction_id_encrypted .'" title="View Details" target="_blank">
                                        '. $number .'
                                     </a>',
-                    'CUSTOMER_TYPE' => $customer_type,
+                    'CUSTOMER_TYPE' => $c_type,
                     'REFERENCE' => $transaction_reference,
                     'NUMBER_OF_ITEMS' => number_format($number_of_items, 0),
                     'TOTAL_AMOUNT' => number_format($total_amount, 2) . ' PHP',

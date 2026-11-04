@@ -5212,6 +5212,7 @@ function displayDetails(transaction){
                     displayDetails('get sales proposal unit details');
                     displayDetails('get sales proposal fuel details');
                     displayDetails('get sales proposal refinancing details');
+                    displayDetails('get sales proposal confirmation details');
 
                     //calculateTotalOtherCharges();
                 }

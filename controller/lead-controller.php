@@ -153,8 +153,8 @@ class LeadController {
                     $this->completeCIF();
                 break;
 
-                case 'approve spaf':
-                    $this->approveSpaf();
+                case 'complete spaf':
+                    $this->completeSpaf();
                 break;
 
                 case 'on-process cif':
@@ -778,6 +778,7 @@ class LeadController {
 
         $userID = $_SESSION['user_id'] ?? null;
         $lead_id = $_POST['lead_id'] ?? null;
+        $spaf_id = $_POST['spaf_id'] ?? null;
         $quotation_id = $_POST['quotation_id'] ?? null;
         $leads_product_inquiry_id = $_POST['leads_product_inquiry_id'] ?? null;
         $company_id = $_POST['company_id'] ?? null;
@@ -920,6 +921,7 @@ class LeadController {
             $quotation_id = $this->leadModel->insertQuotation(
                 $lead_id,
                 $leads_product_inquiry_id,
+                $spaf_id,
                 $company_id,
                 $price,
                 $quantity,
@@ -1509,7 +1511,7 @@ class LeadController {
         exit;
     }
 
-    public function approveSpaf() {
+    public function completeSpaf() {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             return;
         }
@@ -1524,7 +1526,7 @@ class LeadController {
             exit;
         }
 
-        $this->leadModel->approveCIF($spaf_id, $userID);
+        $this->leadModel->completeSpaf($spaf_id, $userID);
             
         echo json_encode(['success' => true]);
         exit;

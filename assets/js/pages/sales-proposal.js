@@ -79,6 +79,7 @@
       ['#sales-proposal-pdc-manual-input-table', (sel) => salesProposalPDCManualInputTable(sel)],
       ['#sales-proposal-parts-issued-table', (sel) => issuedPartsTable(sel)],
       ['#sales-proposal-draft-file-table', (sel) => setToDraftTable(sel)],
+      ['#sales-proposal-other-documents-table', (sel) => setOtherDocumentsTable(sel)],
     ];
 
     tableInitializers.forEach(([selector, fn]) => initIfExists(selector, fn));
@@ -496,7 +497,7 @@
             displayDetails('get sales proposal condition details');
         });
 
-         $(document).on('click','.delete-sales-proposal-condition',function() {
+        $(document).on('click','.delete-sales-proposal-condition',function() {
             const sales_proposal_condition_id = $(this).data('sales-proposal-condition-id');
             const transaction = 'delete sales proposal condition';
 
@@ -716,6 +717,61 @@
                                 }
                                 else {
                                     showNotification('Delete Job Order Error', response.message, 'danger');
+                                }
+                            }
+                        },
+                        error: function(xhr, status, error) {
+                            var fullErrorMessage = `XHR status: ${status}, Error: ${error}`;
+                            if (xhr.responseText) {
+                                fullErrorMessage += `, Response: ${xhr.responseText}`;
+                            }
+                            showErrorDialog(fullErrorMessage);
+                        }
+                    });
+                    return false;
+                }
+            });
+        });
+
+        $(document).on('click','.delete-sales-proposal-other-document',function() {
+            const sales_proposal_other_document_id = $(this).data('sales-proposal-other-document-id');
+            const transaction = 'delete sales proposal other document';
+    
+            Swal.fire({
+                title: 'Confirm Other Document Deletion',
+                text: 'Are you sure you want to delete this other document?',
+                icon: 'warning',
+                showCancelButton: !0,
+                confirmButtonText: 'Delete',
+                cancelButtonText: 'Cancel',
+                confirmButtonClass: 'btn btn-danger mt-2',
+                cancelButtonClass: 'btn btn-secondary ms-2 mt-2',
+                buttonsStyling: !1
+            }).then(function(result) {
+                if (result.value) {
+                    $.ajax({
+                        type: 'POST',
+                        url: 'controller/sales-proposal-controller.php',
+                        dataType: 'json',
+                        data: {
+                            sales_proposal_other_document_id : sales_proposal_other_document_id, 
+                            transaction : transaction
+                        },
+                        success: function (response) {
+                            if (response.success) {
+                                showNotification('Delete Other Document Success', 'The other document has been deleted successfully.', 'success');
+                                reloadDatatable('#sales-proposal-other-documents-table');
+                            }
+                            else {
+                                if (response.isInactive) {
+                                    setNotification('User Inactive', response.message, 'danger');
+                                    window.location = 'logout.php?logout';
+                                }
+                                else if (response.notExist) {
+                                    window.location = '404.php';
+                                }
+                                else {
+                                    showNotification('Delete Other Document Error', response.message, 'danger');
                                 }
                             }
                         },
@@ -1884,6 +1940,26 @@ function setToDraftTable(datatable_name, buttons = false, show_all = false) {
       { width: '14.16%', targets: 0 },
       { width: '14.16%', targets: 1 },
       { width: '14.16%', type: 'date', targets: 2 },
+    ],
+    buttons,
+    showAll: show_all,
+  });
+}
+function setOtherDocumentsTable(datatable_name, buttons = false, show_all = false) {
+  return createServerDataTable(datatable_name, {
+    url: 'view/_sales_proposal_generation.php',
+    type: 'sales proposal other documents table',
+    data: { sales_proposal_id: getSalesProposalId() },
+    order: [[0, 'asc']],
+    columns: [
+      { data: 'DOCUMENT' },
+      { data: 'CREATED_DATE' },
+      { data: 'ACTION' },
+    ],
+    columnDefs: [
+      { width: '65%', targets: 0 },
+      { width: '20%', orderable: false, targets: 1 },
+      { width: '15%', orderable: false, targets: 2 },
     ],
     buttons,
     showAll: show_all,
@@ -3710,9 +3786,11 @@ function salesProposalOtherDocumentForm() {
   initValidatedForm({
     formSelector: '#sales-proposal-other-document-form',
     rules: {
+      document_name: { required: true },
       other_document_file: { required: true },
     },
     messages: {
+      document_name: { required: 'Please enter the document name' },
       other_document_file: { required: 'Please choose the other document' },
     },
     submit: async (form) => {
@@ -3731,7 +3809,7 @@ function salesProposalOtherDocumentForm() {
         handleControllerResponse(response, {
           onSuccess: () => {
             ui.notifySuccess('Save Other Document', 'The other document has been saved successfully.');
-            window.location.reload();
+            reloadDatatable('#sales-proposal-other-documents-table');
           },
         });
       } catch (err) {

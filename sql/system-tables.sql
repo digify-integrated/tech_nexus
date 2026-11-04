@@ -5280,8 +5280,16 @@ CREATE TABLE sales_proposal_other_product_details(
     FOREIGN KEY (last_log_by) REFERENCES users(user_id)
 );
 
-CREATE INDEX other_product_details_index_other_product_details_id ON sales_proposal_other_product_details(other_product_details_id);
-CREATE INDEX other_product_details_index_sales_proposal_id ON sales_proposal_other_product_details(sales_proposal_id);
+CREATE TABLE sales_proposal_other_document(
+	sales_proposal_other_document_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY NOT NULL,
+	sales_proposal_id INT UNSIGNED,
+	document_name VARCHAR(100) NOT NULL,
+	file_path VARCHAR(100) NOT NULL,
+	created_date DATETIME DEFAULT NOW(),
+    last_log_by INT UNSIGNED NOT NULL,
+    FOREIGN KEY (sales_proposal_id) REFERENCES sales_proposal(sales_proposal_id),
+    FOREIGN KEY (last_log_by) REFERENCES users(user_id)
+);
 
 /* ----------------------------------------------------------------------------------------------------------------------------- */
 

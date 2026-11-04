@@ -273,18 +273,26 @@
     </div>
   </div>
 
-  <!-- ==========================================
-       CARD 2: PRODUCT INQUIRIES LIST
-  =========================================== -->
-  <div class="col-lg-12">
-    <div class="card shadow-sm border-0 mb-0">
-      <div class="card-header py-3 border-bottom">
-        <h5 class="mb-0 fw-semibold">Product Inquiries</h5>
-        <small class="text-muted">Recorded products associated with this lead</small>
-      </div>
+  <div class="col-lg-12 mt-0">
+    <ul class="nav nav-tabs analytics-tab" id="lead-tab" role="tablist">
+      <li class="nav-item" role="presentation"><button class="nav-link active" id="product-inquiry-tab" data-bs-toggle="tab" data-bs-target="#product-inquiry-pane" type="button"
+          role="tab" aria-controls="product-inquiry-pane" aria-selected="true">Product Inquiries</button></li>
+      <li class="nav-item"
+        role="presentation"><button class="nav-link" id="cif-tab" data-bs-toggle="tab" data-bs-target="#cif-pane" type="button"
+          role="tab" aria-controls="cif-pane" aria-selected="false" tabindex="-1">CIF</button></li>
+      <li class="nav-item"
+        role="presentation"><button class="nav-link" id="spaf-tab" data-bs-toggle="tab" data-bs-target="#spaf-pane" type="button"
+          role="tab" aria-controls="cif-pane" aria-selected="false" tabindex="-1">SPAF</button></li>
+      <li class="nav-item"
+        role="presentation"><button class="nav-link" id="quotation" data-bs-toggle="tab" data-bs-target="#quotation-pane" type="button"
+          role="tab" aria-controls="quotation-pane" aria-selected="false" tabindex="-1">Quotations</button></li>
+    </ul>
 
-      <div class="card-body p-0">
-        <div class="table-responsive">
+    <div class="tab-content" id="myTabContent">
+      <div class="tab-pane fade active show" id="product-inquiry-pane" role="tabpanel" aria-labelledby="product-inquiry-tab" tabindex="0">
+        <div class="card table-card">
+           <div class="card-body">
+              <div class="table-responsive">
           <table id="product-inquiry-table" class="table table-hover align-middle mb-0 w-100">
             <thead class="table-light">
               <tr>
@@ -303,79 +311,82 @@
             <tbody></tbody>
           </table>
         </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==========================================
-       CARD 3: CIF
-  =========================================== -->
-  <div class="col-lg-12">
-    <div class="card shadow-sm border-0 mb-0">
-      <div class="card-header py-3 d-flex justify-content-between align-items-center border-bottom">
-        <div>
-          <h5 class="mb-0 fw-semibold">CIF</h5>
-          <small class="text-muted">Manage generated CIF records</small>
+           </div>
         </div>
       </div>
+      <div class="tab-pane fade" id="cif-pane" role="tabpanel" aria-labelledby="cif-tab" tabindex="0">
+        <div class="card table-card">
+           <div class="card-body">
+            <div class="table-responsive">
+              <table id="cif-table" class="table table-hover align-middle mb-0 w-100">
+                <thead class="table-light">
+                  <tr>
+                    <th>Reference No.</th>
+                    <th>Product</th>
+                    <th>Company</th>
+                    <th>Supplier</th>
+                    <th>Add-on</th>
+                    <th>SPAF Status</th>
+                    <th>Status</th>
+                    <th>Remarks</th>
+                    <th class="text-end">Action</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
 
-      <div class="card-body p-0">
-        <div class="table-responsive">
-          <table id="cif-table" class="table table-hover align-middle mb-0 w-100">
-            <thead class="table-light">
-              <tr>
-                <th>Reference No.</th>
-                <th>Product</th>
-                <th>Company</th>
-                <th>Supplier</th>
-                <th>Add-on</th>
-                <th>Status</th>
-                <th>Remarks</th>
-                <th class="text-end">Action</th>
-              </tr>
-            </thead>
-            <tbody></tbody>
-          </table>
+            </div>            
+           </div>
         </div>
       </div>
-    </div>
-  </div>
-
-  <!-- ==========================================
-       CARD 4: QUOTATIONS
-  =========================================== -->
-  <div class="col-lg-12">
-    <div class="card shadow-sm border-0 mb-0">
-      <div class="card-header py-3 d-flex justify-content-between align-items-center border-bottom">
-        <div>
-          <h5 class="mb-0 fw-semibold">Quotations</h5>
-          <small class="text-muted">Manage generated price quotes and attachments</small>
+      <div class="tab-pane fade" id="spaf-pane" role="tabpanel" aria-labelledby="spaf-tab" tabindex="0">
+        <div class="card table-card">
+           <div class="card-body">
+              <div class="table-responsive">
+                <table id="spaf-table" class="table table-hover nowrap w-100">
+                  <thead>
+                    <tr>
+                      <th>SPAF Reference No.</th>
+                      <th>Unit</th>
+                      <th>Unit Price</th>
+                      <th>Dealer's Discount</th>
+                      <th>Total</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>            
+           </div>
         </div>
       </div>
-
-      <div class="card-body p-0">
-        <div class="table-responsive">
-          <table id="quotation-table" class="table table-hover align-middle mb-0 w-100">
-            <thead class="table-light">
-              <tr>
-                <th>Product</th>
-                <th>Quantity</th>
-                <th>Price</th>
-                <th>Discount</th>
-                <th>Total</th>
-                <th>Status</th>
-                <th>Company</th>
-                <th>Inclusions</th>
-                <th>Delivery Address</th>
-                <th>Expiration Date</th>
-                <th>Created Date</th>
-                <th>Approval Confirmation</th>
-                <th>Remarks</th>
-                <th class="text-end">Action</th>
-              </tr>
-            </thead>
-            <tbody></tbody>
-          </table>
+      <div class="tab-pane fade" id="quotation-pane" role="tabpanel" aria-labelledby="quotation-tab" tabindex="0">
+        <div class="card table-card">
+           <div class="card-body">
+              <div class="table-responsive">
+                <table id="quotation-table" class="table table-hover align-middle mb-0 w-100">
+                    <thead class="table-light">
+                      <tr>
+                        <th>Product</th>
+                        <th>Quantity</th>
+                        <th>Price</th>
+                        <th>Discount</th>
+                        <th>Total</th>
+                        <th>Status</th>
+                        <th>Company</th>
+                        <th>Inclusions</th>
+                        <th>Delivery Address</th>
+                        <th>Expiration Date</th>
+                        <th>Created Date</th>
+                        <th>Approval Confirmation</th>
+                        <th>Remarks</th>
+                        <th class="text-end">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody></tbody>
+                  </table>
+              </div>            
+           </div>
         </div>
       </div>
     </div>
@@ -539,6 +550,7 @@
         <form id="quotation-form">
           <input type="hidden" name="quotation_id" id="quotation_id">
           <input type="hidden" name="leads_product_inquiry_id" id="leads_product_inquiry_id">
+          <input type="hidden" name="spaf_id" id="spaf_id">
 
           <!-- Section 1: Core Details -->
           <div class="rounded-2 border mb-4">

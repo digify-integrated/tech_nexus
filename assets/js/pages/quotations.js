@@ -157,6 +157,7 @@ function quotationsTable(datatable_name, buttons = false, show_all = false){
 
     const column = [ 
         { 'data' : 'REFERENCE_NO' },
+        { 'data' : 'CUSTOMER' },
         { 'data' : 'PRODUCT' },
         { 'data' : 'PRICE' },
         { 'data' : 'STATUS' },
@@ -164,12 +165,13 @@ function quotationsTable(datatable_name, buttons = false, show_all = false){
         { 'data' : 'CREATED_BY' },
         { 'data' : 'EXPIRATION_DATE' },
         { 'data' : 'CREATED_DATE' },
+        { 'data' : 'APPROVAL_CONFIRMATION' },
         { 'data' : 'REMARKS' },
         { 'data' : 'ACTION' }
     ];
 
     const column_definition = [
-        { 'width': '5%','bSortable': false, 'aTargets': 9 }
+        { 'width': '5%','bSortable': false, 'aTargets': 11 }
     ];
 
     const length_menu = show_all ? [[-1], ['All']] : [[10, 25, 50, 100, -1], [10, 25, 50, 100, 'All']];

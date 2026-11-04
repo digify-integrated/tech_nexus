@@ -2317,6 +2317,9 @@ function displayDetails(transaction){
                         $('#rr_date').val(response.rrDate);
                         $('#arrival_date').val(response.arrival_date);
                         $('#checklist_date').val(response.checklist_date);
+                        $('#payment_ref_no').val(response.payment_ref_no);
+                        $('#payment_ref_amount').val(response.payment_ref_amount);
+                        $('#payment_ref_date').val(response.payment_ref_date);
 
                         document.getElementById('product_thumbnail').src = response.productImage;
 

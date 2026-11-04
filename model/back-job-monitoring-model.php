@@ -500,6 +500,9 @@ class BackJobMonitoringModel {
             if($type == 'Warranty'){
                 $htmlOptions .= '<option value="' . htmlspecialchars($bankAccountTypeID, ENT_QUOTES) . '">Warranty - ' . $stock_number .' - '. $description .'</option>';
             }
+            else if($type == 'FOC Repair/Warranty'){
+                $htmlOptions .= '<option value="' . htmlspecialchars($bankAccountTypeID, ENT_QUOTES) . '">FOC Repair/Warranty - ' . $stock_number .' - '. $description .'</option>';
+            }
             else{
                 $htmlOptions .= '<option value="' . htmlspecialchars($bankAccountTypeID, ENT_QUOTES) . '">Back Job - ' . $sales_proposal_number .'</option>';
             }

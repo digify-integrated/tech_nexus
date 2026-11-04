@@ -19,7 +19,7 @@
     exit;
   }
 
- if(isset($_GET['id'])){
+  if(isset($_GET['id'])){
     if(empty($_GET['id'])){
       header('location: cif.php');
       exit;

@@ -1032,6 +1032,7 @@
                         <table id="sales-proposal-deposit-amount-table" class="table table-hover nowrap w-100">
                             <thead>
                             <tr>
+                                <th class="all"></th>
                                 <th>Date</th>
                                 <th>Reference No.</th>
                                 <th>Amount</th>

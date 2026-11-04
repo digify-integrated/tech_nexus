@@ -2686,11 +2686,12 @@ if(isset($_POST['type']) && !empty($_POST['type'])){
                    
 
                     $response[] = [
+                        'CHECK_BOX' => '<input class="form-check-input deposit-checkbox" type="checkbox" value="'. $salesProposalDepositAmountID .'">',
                         'DEPOSIT_DATE' => $depositDate,
                         'REFERENCE_NUMBER' => $referenceNumber,
                         'DEPOSIT_AMOUNT' => $depositAmount,
                         'ACTION' => $action
-                        ];
+                    ];
                 }
 
                 echo json_encode($response);
@@ -2790,6 +2791,46 @@ if(isset($_POST['type']) && !empty($_POST['type'])){
                         'FILE' => '<a href="'. $file .'" target="_blank">View File</a>',
                         'UPLOAD_DATE' => $upload_date,
                         'CHECK_DATE' => $upload_date,
+                    ];
+                }
+
+                echo json_encode($response);
+            }
+        break;
+        case 'sales proposal other documents table':
+            if(isset($_POST['sales_proposal_id']) && !empty($_POST['sales_proposal_id'])){
+                $salesProposalID = htmlspecialchars($_POST['sales_proposal_id'], ENT_QUOTES, 'UTF-8');
+
+                $salesProposalDetails = $salesProposalModel->getSalesProposal($salesProposalID);
+                $salesProposalStatus = $salesProposalDetails['sales_proposal_status'];
+
+                $sql = $databaseModel->getConnection()->prepare('SELECT * FROM sales_proposal_other_document WHERE sales_proposal_id = :salesProposalID');
+                $sql->bindValue(':salesProposalID', $salesProposalID, PDO::PARAM_INT);
+                $sql->execute();
+                $options = $sql->fetchAll(PDO::FETCH_ASSOC);
+                $sql->closeCursor();
+
+                foreach ($options as $row) {
+                    $sales_proposal_other_document_id = $row['sales_proposal_other_document_id'];
+                    $document_name = $row['document_name'];
+                    $file_path = $row['file_path'];
+                    $created_date = $systemModel->checkDate('summary', $row['created_date'], '', 'F d, Y H:i:s', '');
+                    
+                    if($salesProposalStatus != 'Rejected' && $salesProposalStatus != 'Cancelled' && $salesProposalStatus != 'Released'){
+                        $action = '
+                            <button type="button" class="btn btn-icon btn-danger delete-sales-proposal-other-document" data-sales-proposal-other-document-id="'. $sales_proposal_other_document_id .'" title="Delete Other Document">
+                                <i class="ti ti-trash"></i>
+                            </button>
+                        </div>';
+                    }
+                    else{
+                        $action = '';
+                    }
+ 
+                    $response[] = [
+                        'DOCUMENT' => '<a href="'. $file_path .'" target="_blank">'. $document_name .'</a>',
+                        'CREATED_DATE' => $created_date,
+                        'ACTION' => $action
                     ];
                 }
 

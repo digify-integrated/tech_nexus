@@ -325,7 +325,6 @@ class CollectionsController {
             $paymentFor = $leasingCollectionDetails['payment_for'];
             $paymentID = $leasingCollectionDetails['payment_id'];
             $paymentAmount = $leasingCollectionDetails['payment_amount'];
-    
         
             $this->leasingApplicationModel->deleteLeasingCollections($leasing_collections_id, $leasingApplicationRepaymentID, $paymentFor, $paymentID, $paymentAmount);
             $this->leasingApplicationModel->updateLeasingOtherChargesStatus();

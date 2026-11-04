@@ -15,6 +15,10 @@
             cifTable('#cif-table');
         }
 
+        if($('#spaf-table').length){
+            spafTable('#spaf-table');
+        }
+
         if($('#quotation-table').length){
             quotationTable('#quotation-table');
         }
@@ -394,9 +398,11 @@
         $(document).on('click','.add-quotation',function() {
             const leads_product_inquiry_id = $(this).data('leads-product-inquiry-id');
             const product_id = $(this).data('product-id');
+            const spaf_id = $(this).data('spaf-id');
 
             $("#leads_product_inquiry_id").val(leads_product_inquiry_id);
-            displaySuggestivePriceDetails(product_id)
+            $("#spaf_id").val(spaf_id);
+            displaySuggestivePriceDetails(product_id, spaf_id)
 
             displayInclusionsDetails('get inclusions details');
         });
@@ -1205,13 +1211,14 @@ function cifTable(datatable_name, buttons = false, show_all = false){
         { 'data' : 'COMPANY' },
         { 'data' : 'SUPPLIER' },
         { 'data' : 'ADD_ON' },
+        { 'data' : 'SPAF_STATUS' },
         { 'data' : 'STATUS' },
         { 'data' : 'REMARKS' },
         { 'data' : 'ACTION' }
     ];
 
     const column_definition = [
-        { 'width': '5%','bSortable': false, 'aTargets': 7 }
+        { 'width': '5%','bSortable': false, 'aTargets': 8 }
     ];
 
     const length_menu = show_all ? [[-1], ['All']] : [[10, 25, 50, 100, -1], [10, 25, 50, 100, 'All']];
@@ -1235,6 +1242,63 @@ function cifTable(datatable_name, buttons = false, show_all = false){
             }
         },
         'order': [[ 0, 'asc' ]],
+        'columns' : column,
+        'columnDefs': column_definition,
+        'lengthMenu': length_menu,
+        'language': {
+            'emptyTable': 'No data found',
+            'searchPlaceholder': 'Search...',
+            'search': '',
+            'loadingRecords': 'Just a moment while we fetch your data...'
+        }
+    };
+
+    if (buttons) {
+        settings.dom = "<'row'<'col-sm-3'l><'col-sm-6 text-center mb-2'B><'col-sm-3'f>>" +  "<'row'<'col-sm-12'tr>>" + "<'row'<'col-sm-5'i><'col-sm-7'p>>";
+        settings.buttons = ['csv', 'excel', 'pdf'];
+    }
+
+    destroyDatatable(datatable_name);
+
+    $(datatable_name).dataTable(settings);
+}
+
+function spafTable(datatable_name, buttons = false, show_all = false){
+    const type = 'spaf table 2';
+
+    const lead_id = $('#lead-id').text();
+
+    const column = [ 
+        { 'data' : 'SPAF_REFERENCE' },
+        { 'data' : 'PRODUCT' },
+        { 'data' : 'UNIT_PRICE' },
+        { 'data' : 'DEALER_DISCOUNT' },
+        { 'data' : 'TOTAL' },
+        { 'data' : 'ACTION' }
+    ];
+
+    const column_definition = [
+        { 'width': '15%','bSortable': false, 'aTargets': 5 }
+    ];
+
+    const length_menu = show_all ? [[-1], ['All']] : [[10, 25, 50, 100, -1], [10, 25, 50, 100, 'All']];
+
+    settings = {
+        'ajax': { 
+            'url' : 'view/_lead_generation.php',
+            'method' : 'POST',
+            'dataType': 'json',
+            'data': {'type' : type, 'lead_id': lead_id},
+            'dataSrc' : '',
+            'error': function(xhr, status, error) {
+                var fullErrorMessage = `XHR status: ${status}, Error: ${error}`;
+                if (xhr.responseText) {
+                    fullErrorMessage += `, Response: ${xhr.responseText}`;
+                }
+                showErrorDialog(fullErrorMessage);
+            }
+        },
+        'order': [[ 1, 'asc' ]],
         'columns' : column,
         'columnDefs': column_definition,
         'lengthMenu': length_menu,
@@ -1909,28 +1973,35 @@ function displayInclusionsDetails(transaction){
     });
 }
 
-function displaySuggestivePriceDetails(product_id){
-    let transaction = 'get product details';
-    
-    if(product_id != '' && product_id != 0){
+function displaySuggestivePriceDetails(product_id, spaf_id){
+    if(spaf_id != '' && spaf_id != 0){
+        
+        let transaction = 'get spaf details';
+        
         $.ajax({
-            url: 'controller/product-controller.php',
+            url: 'controller/lead-controller.php',
             method: 'POST',
             dataType: 'json',
             data: {
-                product_id: product_id, 
+                spaf_id : spaf_id, 
                 transaction : transaction
             },
             success: function(response) {
                 if (response.success) {
-                    $('#price').val(response.productPrice);
+                    $('#price').val(response.unit_price);
+                    $('#discount').val(response.dealer_discount);
+
+                    if(spaf_id != '') {
+                        document.getElementById("price").readOnly = true;
+                        document.getElementById("discount").readOnly = true;
+                    }
                 } 
                 else {
                     if(response.isInactive){
                         window.location = 'logout.php?logout';
                     }
                     else{
-                        showNotification('Get Product Details Error', response.message, 'danger');
+                        showNotification('Get SPAF Details Error', response.message, 'danger');
                     }
                 }
             },
@@ -1942,6 +2013,44 @@ function displaySuggestivePriceDetails(product_id){
                 showErrorDialog(fullErrorMessage);
             },
         });
+    }
+    else{
+        if(product_id != '' && product_id != 0){
+            let transaction = 'get product details';
+
+            $.ajax({
+                url: 'controller/product-controller.php',
+                method: 'POST',
+                dataType: 'json',
+                data: {
+                    product_id: product_id, 
+                    transaction : transaction
+                },
+                success: function(response) {
+                    if (response.success) {
+                        $('#price').val(response.productPrice);
+
+                        document.getElementById("price").readOnly = false;
+                        document.getElementById("discount").readOnly = false;
+                    } 
+                    else {
+                        if(response.isInactive){
+                            window.location = 'logout.php?logout';
+                        }
+                        else{
+                            showNotification('Get Product Details Error', response.message, 'danger');
+                        }
+                    }
+                },
+                error: function(xhr, status, error) {
+                    var fullErrorMessage = 'XHR status: ${status}, Error: ${error}';
+                    if (xhr.responseText) {
+                        fullErrorMessage += ', Response: ${xhr.responseText}';
+                    }
+                    showErrorDialog(fullErrorMessage);
+                },
+            });
+        }
     }
 }
 

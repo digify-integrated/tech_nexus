@@ -2,8 +2,10 @@
   require('config/_required_php_file.php');
   require('config/_check_user_active.php');
   require('model/lead-model.php');
+  require('model/supplier-model.php');
 
   $leadModel = new LeadModel($databaseModel);
+  $supplierModel = new SupplierModel($databaseModel);
   $pageTitle = 'SPAF';
     
   $spafReadAccess = $userModel->checkMenuItemAccessRights($user_id, 210, 'read');
@@ -15,6 +17,26 @@
   if ($spafReadAccess['total'] == 0) {
     header('location: 404.php');
     exit;
+  }
+
+  if(isset($_GET['id'])){
+    if(empty($_GET['id'])){
+      header('location: cif.php');
+      exit;
+    }
+
+    $cifID = $securityModel->decryptData($_GET['id']);
+
+    $checkCifExist = $leadModel->checkCifExist($cifID);
+    $total = $checkCifExist['total'] ?? 0;
+
+    if($total == 0){
+      header('location: 404.php');
+      exit;
+    }
+  }
+  else{
+    $cifID = null;
   }
 
   require('config/_interface_settings.php');
@@ -46,7 +68,12 @@
                 <ul class="breadcrumb">
                     <li class="breadcrumb-item"><a href="dashboard.php">Home</a></li>
                     <li class="breadcrumb-item">Sales Proposal</li>
-                    <li class="breadcrumb-item" aria-current="page"><a href="spaf.php"><?php echo $pageTitle; ?></a></li>
+                    <li class="breadcrumb-item" aria-current="page"><a href="spaf.php"><?php echo $pageTitle; ?></a></li>                    
+                    <?php
+                      if(!empty($cifID)){
+                        echo '<li class="breadcrumb-item" id="cif-id">'. $cifID .'</li>';
+                      }
+                    ?>
                 </ul>
               </div>
               <div class="col-md-12">
@@ -58,7 +85,12 @@
           </div>
         </div>
         <?php
-          require_once('view/_spaf.php');
+           if(!empty($cifID)){
+            require_once('view/_spaf_details.php');
+          }
+          else{
+            require_once('view/_spaf.php');
+          }
         ?>
       </div>
     </section>

@@ -14521,7 +14521,7 @@ BEGIN
 	SELECT backjob_monitoring_id, backjob_monitoring.type AS type, backjob_monitoring.sales_proposal_id AS sales_proposal_id, sales_proposal_number, description, stock_number FROM backjob_monitoring
     LEFT OUTER JOIN product ON product.product_id = backjob_monitoring.product_id
     LEFT OUTER JOIN sales_proposal ON sales_proposal.sales_proposal_id = backjob_monitoring.sales_proposal_id
-    WHERE backjob_monitoring.status = 'For DR' AND (backjob_monitoring.type = "Backjob" OR backjob_monitoring.type = "Warranty")
+    WHERE backjob_monitoring.status = 'For DR' AND (backjob_monitoring.type = "Backjob" OR backjob_monitoring.type = "Warranty" OR backjob_monitoring.type = "FOC Repair/Warranty")
 	ORDER BY backjob_monitoring.for_dr_date DESC;
 END //
 
@@ -16692,7 +16692,7 @@ BEGIN
     ELSEIF p_company_id = 8 AND p_supplier_id != 9 THEN
         SET new_part_price = new_part_cost;
     ELSE
-        SET new_part_price = new_part_cost;
+        SET new_part_price = current_part_price;
     END IF;
 
     -- Prepare new quantity and status
@@ -20108,10 +20108,10 @@ CREATE PROCEDURE createPartsTransactionEntry(
 )
 BEGIN
     -- Declare variables
-    DECLARE v_analytic_lines VARCHAR(500);
-    DECLARE v_analytic_distribution VARCHAR(500);
-    DECLARE v_debit_analytic_lines VARCHAR(500);
-    DECLARE v_debit_analytic_distribution VARCHAR(500);
+    DECLARE v_analytic_lines VARCHAR(500) DEFAULT 'DEFAULT';
+    DECLARE v_analytic_distribution VARCHAR(500) DEFAULT '{"0": 0.0}';
+    DECLARE v_debit_analytic_lines VARCHAR(500) DEFAULT 'DEFAULT';
+    DECLARE v_debit_analytic_distribution VARCHAR(500) DEFAULT '{"0": 0.0}';
     DECLARE v_chart_item VARCHAR(100);
     DECLARE v_credit VARCHAR(100);
     DECLARE v_chart_item_2 VARCHAR(100);
@@ -20204,9 +20204,15 @@ BEGIN
         IF p_company_id = 3 THEN
             SET v_analytic_lines = 'FUSO';
             SET v_analytic_distribution = '{"1": 100.0}';
-        ELSE
+            
+            SET v_debit_analytic_lines = 'FUSO';
+            SET v_debit_analytic_distribution = '{"1": 100.0}';
+        ELSEIF p_company_id IN (1, 2) THEN
             SET v_debit_analytic_lines = 'CGMI';
             SET v_debit_analytic_distribution = '{"1": 100.0}';
+        ELSE
+            SET v_debit_analytic_lines = v_analytic_lines;
+            SET v_debit_analytic_distribution = v_analytic_distribution;
         END IF;
     ELSE
         SET v_debit_analytic_lines = v_analytic_lines;
@@ -20217,7 +20223,7 @@ BEGIN
     SET v_credit_2 = '10501020 Inventory Parts';
     SET v_je_type = 'Parts Issuance';    
 
-    IF p_company_id = '8' THEN 
+    IF p_company_id = 8 THEN
         SET v_chart_item = '50402080 Cost of Sales Fuel';
         SET v_credit = '10501060 Inventory Fuel';
     
@@ -20227,7 +20233,6 @@ BEGIN
     END IF;
 
     IF p_customer_type = 'Internal' THEN
-
         IF p_issuance_for = 'Tools' OR p_issuance_for = 'Repairs' THEN
             INSERT INTO journal_entry (
                 loan_number, journal_entry_date, reference_code, journal_id,
@@ -20298,10 +20303,9 @@ BEGIN
         );
 
     ELSE
-        SET v_chart_item = '10301010 Account Receivable Parts';
-        SET v_credit = '40102020 Cash Sales Parts';
-
-        IF p_sales_proposal_number != '' THEN
+        IF p_sales_proposal_number IS NULL AND p_sales_proposal_number = '' THEN
+            SET v_chart_item = '10301010 Account Receivable Parts';
+            SET v_credit = '40102020 Cash Sales Parts';
 
             INSERT INTO journal_entry (
                 loan_number, journal_entry_date, reference_code, journal_id,

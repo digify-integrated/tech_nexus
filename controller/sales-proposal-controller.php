@@ -218,6 +218,9 @@ class SalesProposalController {
                 case 'delete sales proposal job order':
                     $this->deleteSalesProposalJobOrder();
                     break;
+                case 'delete sales proposal other document':
+                    $this->deleteSalesProposalOtherDocument();
+                    break;
                 case 'delete sales proposal pms parts':
                     $this->deleteSalesProposalPMSParts();
                     break;
@@ -3198,6 +3201,7 @@ class SalesProposalController {
     
         $userID = $_SESSION['user_id'];
         $contactID = $_SESSION['contact_id'];
+        $document_name = $_POST['document_name'];
         $salesProposalID = htmlspecialchars($_POST['sales_proposal_id'], ENT_QUOTES, 'UTF-8');
     
         $user = $this->userModel->getUserByID($userID);
@@ -3285,7 +3289,7 @@ class SalesProposalController {
             exit;
         }
 
-        $this->salesProposalModel->updateSalesProposalOtherDocument($salesProposalID, $filePath, $userID);
+        $this->salesProposalModel->updateSalesProposalOtherDocument($salesProposalID, $document_name, $filePath, $userID);
             
         echo json_encode(['success' => true]);
         exit;
@@ -4733,6 +4737,26 @@ class SalesProposalController {
         }
     
         $this->salesProposalModel->deleteSalesProposalJobOrder($salesProposalJobOrderID);
+            
+        echo json_encode(['success' => true]);
+        exit;
+    }
+    public function deleteSalesProposalOtherDocument() {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            return;
+        }
+    
+        $userID = $_SESSION['user_id'];
+        $sales_proposal_other_document_id = htmlspecialchars($_POST['sales_proposal_other_document_id'], ENT_QUOTES, 'UTF-8');
+    
+        $user = $this->userModel->getUserByID($userID);
+    
+        if (!$user || !$user['is_active']) {
+            echo json_encode(['success' => false, 'isInactive' => true]);
+            exit;
+        }
+    
+        $this->salesProposalModel->deleteSalesProposalOtherDocument($sales_proposal_other_document_id);
             
         echo json_encode(['success' => true]);
         exit;

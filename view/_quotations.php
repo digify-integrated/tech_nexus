@@ -19,6 +19,7 @@
             <thead>
               <tr>
                 <th>Reference No.</th>
+                <th>Customer</th>
                 <th>Product</th>
                 <th>Price</th>
                 <th>Status</th>
@@ -26,6 +27,7 @@
                 <th>Created By</th>
                 <th>Expiration Date</th>
                 <th>Created Date</th>
+                <th>Approval Confirmation</th>
                 <th>Remarks</th>
                 <th class="text-end">Action</th>
               </tr>

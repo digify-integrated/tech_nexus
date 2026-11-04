@@ -1818,21 +1818,36 @@
                   <div class="card-body py-2">
                     <ul class="list-group list-group-flush">
                       <li class="list-group-item px-0 d-flex align-items-center justify-content-between">
-                        <h5 class="mb-0">Other Document</h5>
+                        <h5 class="mb-0">Other Documents</h5>
                         <?php
                           if($salesProposalStatus != 'Rejected' && $salesProposalStatus != 'Cancelled' && $salesProposalStatus != 'Released'){
-                            echo '<button class="btn btn-warning me-2" type="button" data-bs-toggle="offcanvas" data-bs-target="#sales-proposal-other-document-offcanvas" aria-controls="sales-proposal-other-document-offcanvas" id="sales-proposal-other-document">Upload</button>';
+                            echo '<button class="btn btn-warning me-2" type="button" data-bs-toggle="offcanvas" data-bs-target="#sales-proposal-other-document-offcanvas" aria-controls="sales-proposal-other-document-offcanvas" id="sales-proposal-other-document">Other Document</button>';
                           }
-                        ?>
-                          
-                      </li>
-                      <li class="list-group-item px-0">
-                        <div class="row align-items-center mb-3">
-                          <div class="col-sm-12 mb-sm-0">
-                            <embed id="other-document-file" width="100%" height="600" type="application/pdf" />
-                          </div>                      
-                        </div>
-                      </li>
+                        ?>                                                
+                        </li>
+                        <li class="list-group-item px-0">
+                          <div class="row">
+                            <div class="col-xl-12">
+                              <div class="table-responsive">
+                                <table id="sales-proposal-other-documents-table" class="table table-hover nowrap w-100">
+                                  <thead>
+                                    <tr>
+                                      <th>Document</th>
+                                      <th>Upload Date</th>
+                                      <th>Actions</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody></tbody>
+                                </table>
+                              </div>
+                            </div>
+                          </div>
+                          <div class="row align-items-center mb-3 d-none">
+                            <div class="col-sm-12 mb-sm-0">
+                              <embed id="other-document-file" width="100%" height="600" type="application/pdf" />
+                            </div>                      
+                          </div>
+                        </li>
                     </ul>
                   </div>
                 </div>
@@ -2336,6 +2351,12 @@
       <div class="row">
         <div class="col-lg-12">
           <form id="sales-proposal-other-document-form" method="post" action="#">
+            <div class="form-group row">
+              <div class="col-lg-12 mt-3 mt-lg-0">
+                <label class="form-label">Document Name <span class="text-danger">*</span></label>
+                <input type="text" class="form-control text-uppercase" id="document_name" name="document_name" maxlength="100" autocomplete="off">
+              </div>
+            </div>
             <div class="form-group row">
               <div class="col-lg-12 mt-3 mt-lg-0">
                 <label class="form-label">Other Document</label>

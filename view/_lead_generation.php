@@ -244,7 +244,7 @@ if(isset($_POST['type']) && !empty($_POST['type'])){
                     'YEAR_MODEL' => $year_model,
                     'CREATED_DATE' => $created_at,
                     'ACTION' => '<div class="d-flex gap-2">
-                                        <button type="button" class="btn btn-icon btn-success add-quotation" data-bs-toggle="modal" data-bs-target="#quotation-modal" data-leads-product-inquiry-id="'. $leads_product_inquiry_id .'" data-product-id="'. $product_id .'" title="Add Quotation">
+                                        <button type="button" class="btn btn-icon btn-success add-quotation" data-bs-toggle="modal" data-bs-target="#quotation-modal" data-spaf-id="" data-leads-product-inquiry-id="'. $leads_product_inquiry_id .'" data-product-id="'. $product_id .'" title="Add Quotation">
                                             <i class="ti ti-file-text"></i>
                                         </button>
                                         <button type="button" class="btn btn-icon btn-warning add-cif" data-bs-toggle="modal" data-bs-target="#cif-modal" data-leads-product-inquiry-id="'. $leads_product_inquiry_id .'" title="Add CIF">
@@ -398,6 +398,15 @@ if(isset($_POST['type']) && !empty($_POST['type'])){
                 $companyDetails = $companyModel->getCompany($company_id);
                 $companyName = $companyDetails['company_name'] ?? '';
 
+
+                 $spaf_count = $leadModel->getSPAFCount($cif_id)['total'] ?? 0;
+
+                if ($spaf_count === 0) {
+                    $spafStatusBadge = '<span class="badge bg-warning">No SPAF</span>';
+                } else {
+                    $spafStatusBadge = '<span class="badge bg-success">With SPAF</span>';
+                }
+
                 if ($status === 'Draft') {
                     $statusBadge = '<span class="badge bg-secondary">' . $status . '</span>';
                 } else if ($status === 'Cancelled') {
@@ -477,6 +486,7 @@ if(isset($_POST['type']) && !empty($_POST['type'])){
                     'COMPANY' => $companyName,
                     'SUPPLIER' => '<span class="text-wrap">' . $supplier_name_display . '</span>',
                     'ADD_ON' => $add_ons,
+                    'SPAF_STATUS' => $spafStatusBadge,
                     'STATUS' => $statusBadge,
                     'REMARKS' => '<span class="text-wrap">' . $remarks . '</span>',
                     'ACTION' => '<div class="d-flex gap-2">' . $actions . '</div>'
@@ -597,6 +607,117 @@ if(isset($_POST['type']) && !empty($_POST['type'])){
             echo json_encode($response);
         break;
 
+        case 'cif table 3':
+            $raw_filter = $_POST['filter_status'] ?? '';
+            
+            // Normalize filter_status into an array to handle single values, comma-separated strings, or arrays
+            $filters = [];
+            if (is_array($raw_filter)) {
+                $filters = $raw_filter;
+            } elseif (!empty($raw_filter)) {
+                $filters = array_map('trim', explode(',', $raw_filter));
+            }
+
+            $thresholds = $leadModel->generateCIFSpafTable();
+            $response = [];
+
+            foreach ($thresholds as $row) {
+                $cif_id = $row['cif_id'];
+                $leads_product_inquiry_id = $row['leads_product_inquiry_id'];
+                $company_id = $row['company_id'];
+                $cif_reference_no = $row['cif_reference_no'];
+                $add_ons = $row['add_ons'];
+                $status = $row['status'];
+                $remarks = $row['remarks'];
+                $lead_id = $row['lead_id'];
+
+                
+                $file_as = $leadModel->getLead($lead_id)['file_as'] ?? null;
+
+                $cifIDEncrypted = $securityModel->encryptData($cif_id);                    
+
+                $companyDetails = $companyModel->getCompany($company_id);
+                $companyName = $companyDetails['company_name'] ?? '';
+
+                $spaf_count = $leadModel->getSPAFCount($cif_id)['total'] ?? 0;
+
+                if ($spaf_count === 0) {
+                    $spafStatusBadge = '<span class="badge bg-warning">No SPAF</span>';
+                } else {
+                    $spafStatusBadge = '<span class="badge bg-success">With SPAF</span>';
+                }
+
+                if ($status === 'Draft') {
+                    $statusBadge = '<span class="badge bg-secondary">' . $status . '</span>';
+                } else if ($status === 'Cancelled') {
+                    $statusBadge = '<span class="badge bg-warning">' . $status . '</span>';
+                } else {
+                    $statusBadge = '<span class="badge bg-success">' . $status . '</span>';
+                }
+
+                $leadInquiryDetails = $leadModel->getLeadInquiryDetails($leads_product_inquiry_id);
+                $product_id = $leadInquiryDetails['product_id'] ?? null;
+                $unit_description = $leadInquiryDetails['unit_description'] ?? null;
+
+                // Fetch supplier IDs from the relational table and lookup their names
+                $supplierIds = $leadModel->getCifSuppliers($cif_id);
+                $supplierNames = [];
+
+                if (is_array($supplierIds)) {
+                    foreach ($supplierIds as $supId) {
+                        $supplierDetails = $supplierModel->getSupplier($supId);
+                        if (!empty($supplierDetails['supplier_name'])) {
+                            $supplierNames[] = $supplierDetails['supplier_name'];
+                        }
+                    }
+                }
+                
+                // Join multiple supplier names with a comma
+                $supplier_name_display = !empty($supplierNames) 
+                    ? implode('<br/>', array_map(function($name) {
+                        return '<span class="badge bg-secondary">' . htmlspecialchars($name, ENT_QUOTES, 'UTF-8') . '</span>';
+                    }, $supplierNames)) 
+                    : '';
+
+                $productDetails = $productModel->getProduct($product_id);
+                $stock_number = !empty($productDetails['stock_number'] ?? '') ? $productDetails['stock_number'] . ' - ' : '';
+
+                // --- FIXED FILTER LOGIC ---
+                $should_include = false;
+
+                if (empty($filters)) {
+                    $should_include = true; // Show all if no filter is selected
+                } else {
+                    if (in_array('With SPAF', $filters) && $spaf_count > 0) {
+                        $should_include = true;
+                    }
+                    if (in_array('No SPAF', $filters) && $spaf_count == 0) {
+                        $should_include = true;
+                    }
+                }
+
+                if ($should_include) {
+                    $response[] = [
+                        'REFERENCE_NO' => $cif_reference_no,
+                        'CUSTOMER' => $file_as,
+                        'PRODUCT' => '<span class="text-wrap">' . $stock_number . $unit_description . '</span>',
+                        'COMPANY' => $companyName,
+                        'SUPPLIER' => '<span class="text-wrap">' . $supplier_name_display . '</span>',
+                        'ADD_ON' => $add_ons,
+                        'SPAF_STATUS' => $spafStatusBadge,
+                        'STATUS' => $statusBadge,
+                        'REMARKS' => '<span class="text-wrap">' . $remarks . '</span>',
+                        'ACTION' => '<div class="d-flex gap-2">
+                                        <a href="spaf.php?id='. $cifIDEncrypted .'" class="btn btn-icon btn-primary" title="View Details">
+                                            <i class="ti ti-eye"></i>
+                                        </a></div>'
+                    ];
+                }
+            }
+
+            echo json_encode($response);
+        break;
+
         case 'spaf table':
             $userId = $_SESSION['user_id'];
             $filter_status = $_POST['filter_status'];
@@ -627,6 +748,63 @@ if(isset($_POST['type']) && !empty($_POST['type'])){
                 $spaf_reference_no = $row['spaf_reference_no'];
                 $unit_price = $row['unit_price'] ?? 0;
                 $dealer_discount = $row['dealer_discount'] ?? 0;
+                $spaf_status = $row['spaf_status'] ?? 0;
+                $net_price = $row['net_price'] ?? 0;
+
+                $cifDetails = $leadModel->getCIF($cif_id);
+                $lead_id = $cifDetails['lead_id'] ?? null;
+                $leads_product_inquiry_id = $cifDetails['leads_product_inquiry_id'] ?? null;
+
+                $leadInquiryDetails = $leadModel->getLeadInquiryDetails($leads_product_inquiry_id);
+                $product_id = $leadInquiryDetails['product_id'] ?? null;
+                $unit_description = $leadInquiryDetails['unit_description'] ?? null;
+
+                $productDetails = $productModel->getProduct($product_id);
+                $stock_number = !empty($productDetails['stock_number'] ?? '') ? $productDetails['stock_number'] . ' - ' : '';
+
+                $file_as = $leadModel->getLead($lead_id)['file_as'] ?? null;
+
+                if ($spaf_status === 'Draft') {
+                    $statusBadge = '<span class="badge bg-secondary">' . $spaf_status . '</span>';
+                }  else {
+                    $statusBadge = '<span class="badge bg-success">' . $spaf_status . '</span>';
+                }
+
+                $response[] = [
+                    'CHECK_BOX' => '<input class="form-check-input datatable-checkbox-children" type="checkbox" value="'. $spaf_id .'">',
+                    'SPAF_REFERENCE' => $spaf_reference_no,
+                    'CUSTOMER' => $file_as,
+                    'PRODUCT' => '<span class="text-wrap">' . $stock_number . $unit_description . '</span>',
+                    'UNIT_PRICE' => number_format($unit_price, 2),
+                    'DEALER_DISCOUNT' => number_format($dealer_discount, 2),
+                    'TOTAL' => number_format($net_price, 2),
+                    'STATUS' => $statusBadge,
+                    'ACTION' => '<div class="d-flex gap-2">
+                                    <a href="print-inquiry-spaf.php?id=' . $spaf_id . '" target="_blank" class="btn btn-icon btn-info print-quotation" title="Print SPAF">
+                                        <i class="ti ti-printer"></i>
+                                    </a>
+                                </div>'
+                ];
+            }
+
+            echo json_encode($response);
+        break;
+
+        case 'spaf table 2':
+            $userId = $_SESSION['user_id'];
+            $lead_id = $_POST['lead_id'];
+
+            $thresholds = $leadModel->generateLeadSPAFTable($lead_id);
+
+            $spafWriteAccess = $userModel->checkMenuItemAccessRights($user_id, 210, 'write');
+            $spafDeleteAccess = $userModel->checkMenuItemAccessRights($user_id, 210, 'delete');
+
+            foreach ($thresholds as $row) {
+                $spaf_id = $row['spaf_id'];
+                $cif_id = $row['cif_id'];
+                $spaf_reference_no = $row['spaf_reference_no'];
+                $unit_price = $row['unit_price'] ?? 0;
+                $dealer_discount = $row['dealer_discount'] ?? 0;
                 $net_price = $row['net_price'] ?? 0;
 
                 $cifDetails = $leadModel->getCIF($cif_id);
@@ -643,14 +821,15 @@ if(isset($_POST['type']) && !empty($_POST['type'])){
                 $file_as = $leadModel->getLead($lead_id)['file_as'] ?? null;
 
                 $response[] = [
-                    'CHECK_BOX' => '<input class="form-check-input datatable-checkbox-children" type="checkbox" value="'. $spaf_id .'">',
                     'SPAF_REFERENCE' => $spaf_reference_no,
-                    'CUSTOMER' => $file_as,
                     'PRODUCT' => '<span class="text-wrap">' . $stock_number . $unit_description . '</span>',
                     'UNIT_PRICE' => number_format($unit_price, 2),
                     'DEALER_DISCOUNT' => number_format($dealer_discount, 2),
                     'TOTAL' => number_format($net_price, 2),
                     'ACTION' => '<div class="d-flex gap-2">
+                                    <button type="button" class="btn btn-icon btn-success add-quotation" data-bs-toggle="modal" data-bs-target="#quotation-modal" data-spaf-id="'. $spaf_id .'" data-leads-product-inquiry-id="'. $leads_product_inquiry_id .'" data-product-id="'. $product_id .'" title="Add Quotation">
+                                            <i class="ti ti-file-text"></i>
+                                        </button>
                                     <a href="print-inquiry-spaf.php?id=' . $spaf_id . '" target="_blank" class="btn btn-icon btn-info print-quotation" title="Print SPAF">
                                         <i class="ti ti-printer"></i>
                                     </a>
@@ -715,10 +894,12 @@ if(isset($_POST['type']) && !empty($_POST['type'])){
                 $inclusions = $row['inclusions'];
                 $company_id = $row['company_id'];
                 $delivery_address = $row['delivery_address'];
+                $approval_confirmation = $row['approval_confirmation'];
                 $created_at = $systemModel->checkDate('empty', $row['created_at'] ?? null, '', 'm/d/Y', '');
                 $expiration_date = $systemModel->checkDate('empty', $row['expiration_date'] ?? null, '', 'm/d/Y', '');
 
                 $leadDetails = $leadModel->getLead($lead_id);
+                $file_as = $leadDetails['file_as'] ?? null;
                 $user = $userModel->getUserByID($leadDetails['assigned_to']);
                 $createdBy = $user['file_as'] ?? null;
 
@@ -763,14 +944,25 @@ if(isset($_POST['type']) && !empty($_POST['type'])){
                                 </button>';
                 }
 
+                $approval = '';
+                if(!empty($approval_confirmation)){
+                    $approval = '<a href="'. $approval_confirmation .'" target="_blank">
+                                    View Approval Confirmation
+                                </a>';
+                }
+
+                 
+
                 $response[] = [
                     'PRODUCT' => '<span class="text-wrap">' . $stock_number . $unit_description . '</span>',
                     'PRICE' => number_format($price, 2),
+                    'CUSTOMER' => $file_as,
                     'REFERENCE_NO' => $referenceNo,
                     'COMPANY' => $companyName,
                     'STATUS' => $statusBadge,
                     'CREATED_BY' => $createdBy,
                     'EXPIRATION_DATE' => $expiration_date,
+                    'APPROVAL_CONFIRMATION' => $approval,
                     'CREATED_DATE' => $created_at,
                     'REMARKS' => '<span class="text-wrap">' . $remarks . '</span>',
                     'ACTION' => '<div class="d-flex gap-2">' . $actions . '

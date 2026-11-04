@@ -103,8 +103,8 @@
                       echo '<option value="Department">Department</option>';
                     }
                     else{
-                      echo '<option value="Customer">Customer</option>
-                          <option value="Miscellaneous">Miscellaneous</option>
+                      echo '<option value="Customer">Sales Proposal</option>
+                          <option value="Miscellaneous">Over The Counter</option>
                             <option value="Internal">Internal</option>';
                     }
                   ?>
@@ -178,7 +178,7 @@
               <label class="form-label">Sales Proposal Number</label>
               <input type="text" class="form-control" id="sales_proposal_number" name="sales_proposal_number" maxlength="100" autocomplete="off">
             </div>
-            <div class="col-lg-6 mt-3 mt-lg-0 <?php if($company != '3' && $company != '15') echo 'd-none'; ?>">
+            <div class="col-lg-6 mt-3 mt-lg-0 d-none">
               <label class="form-label" id="issuance_no_label">Issuance Number</label>
               <input type="text" class="form-control" id="issuance_no" name="issuance_no" maxlength="10" autocomplete="off" <?php echo $disabled; ?>>
             </div>

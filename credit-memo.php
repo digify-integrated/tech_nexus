@@ -43,7 +43,19 @@ if (isset($_GET['id'])) {
     $salesProposalID = (int) $_GET['id'];
 }
 
-$summaryTable = generatePrint($salesProposalID);
+$depositIDs = [];
+if (isset($_GET['deposit_id']) && !empty($_GET['deposit_id'])) {
+    // Split the comma-separated string and cast values to integers for security
+    $rawDepositIDs = explode(',', $_GET['deposit_id']);
+    foreach ($rawDepositIDs as $id) {
+        if (is_numeric($id)) {
+            $depositIDs[] = (int) $id;
+        }
+    }
+}
+
+// Pass $depositIDs into your generatePrint function
+$summaryTable = generatePrint($salesProposalID, $depositIDs);
 
 ob_start();
 
@@ -161,7 +173,7 @@ if ($twoCopiesFitOnOnePage) {
 $pdf->Output('credit-memo-list.pdf', 'I');
 ob_end_flush();
 
-function generatePrint($sales_proposal_id)
+function generatePrint($sales_proposal_id, array $depositIDs = [])
 {
     require_once 'model/database-model.php';
     require_once 'model/sales-proposal-model.php';
@@ -178,25 +190,47 @@ function generatePrint($sales_proposal_id)
     $productModel = new ProductModel($databaseModel);
 
     $salesProposalDetails = $salesProposalModel->getSalesProposal($sales_proposal_id);
-    $customerID = $salesProposalDetails['customer_id'];
-    $productID = $salesProposalDetails['product_id'];
-    $loanNumber = $salesProposalDetails['loan_number'];
+    $customerID = $salesProposalDetails['customer_id'] ?? null;
+    $productID = $salesProposalDetails['product_id'] ?? null;
+    $loanNumber = $salesProposalDetails['loan_number'] ?? null;
 
     $productDetails = $productModel->getProduct($productID);
     $productName = $productDetails['description'] ?? null;
     $stockNumber = $productDetails['stock_number'] ?? null;
 
     $customerDetails = $customerModel->getPersonalInformation($customerID);
-    $customerName = strtoupper($customerDetails['file_as']) ?? null;
+    $customerName = strtoupper($customerDetails['file_as'] ?? '') ?: null;
 
-    $sql = $databaseModel->getConnection()->prepare('
+    // Build the base SQL query
+    $sqlString = '
         SELECT *
         FROM sales_proposal_deposit_amount
         WHERE sales_proposal_id = :sales_proposal_id
           AND reference_number NOT LIKE "%FOLLOW%" AND reference_number NOT LIKE "%tf%"
-        ORDER BY deposit_date
-    ');
+    ';
+
+    // If specific checkboxes were selected, filter by their IDs safely using IN ()
+    if (!empty($depositIDs)) {
+        // Create placeholders like :id0, :id1, etc. to prevent SQL injection
+        $inPlaceholders = [];
+        foreach ($depositIDs as $index => $id) {
+            $inPlaceholders[] = ':dep_id_' . $index;
+        }
+        $sqlString .= ' AND sales_proposal_deposit_amount_id IN (' . implode(', ', $inPlaceholders) . ')';
+    }
+
+    $sqlString .= ' ORDER BY deposit_date';
+
+    $sql = $databaseModel->getConnection()->prepare($sqlString);
     $sql->bindValue(':sales_proposal_id', $sales_proposal_id, PDO::PARAM_INT);
+
+    // Bind the individual deposit IDs dynamically
+    if (!empty($depositIDs)) {
+        foreach ($depositIDs as $index => $id) {
+            $sql->bindValue(':dep_id_' . $index, $id, PDO::PARAM_INT);
+        }
+    }
+
     $sql->execute();
     $options = $sql->fetchAll(PDO::FETCH_ASSOC);
     $sql->closeCursor();

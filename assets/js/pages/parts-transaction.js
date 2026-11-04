@@ -436,9 +436,6 @@
                     $('#department-select, #department-label').removeClass('d-none');
                     $('#issuance_no_label').text('Issuance Number');
                     break;
-                case 'Customer':
-                    $('#customer-select, #customer-label, .sp-no').removeClass('d-none');
-                    break;
                 case 'Miscellaneous':
                     $('#misc-select, #customer-label, .sp-no').removeClass('d-none'); 
                     $('#issuance_no_label').text('Issuance Number');

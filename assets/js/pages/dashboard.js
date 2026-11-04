@@ -2,130 +2,69 @@
     'use strict';
 
     $(function() {
-        if($('#record-attendance-form').length){
-            recordAttendanceForm();
+        // Define all checks as an array of objects containing the selector and the function to run
+        const dashboardTasks = [
+            { selector: '#record-attendance-form', action: () => recordAttendanceForm() },
+            { selector: '#dashboard-transmittal-table', action: () => transmittalTable('#dashboard-transmittal-table') },
+            { selector: '#dashboard-transmittal-list', action: () => transmittalList() },
+            { selector: '#travel-approval-form-table', action: () => travelApprovalFormTable('#travel-approval-form-table') },
+            { selector: '#travel-approval-form-list', action: () => travelApprovalFormList() },
+            { selector: '#dashboard-sales-proposal-for-initial-approval-table', action: () => dashboardInitialApproval('#dashboard-sales-proposal-for-initial-approval-table') },
+            { selector: '#dashboard-sales-proposal-for-final-approval-table', action: () => dashboardFinalApproval('#dashboard-sales-proposal-for-final-approval-table') },
+            { selector: '#dashboard-document-table', action: () => dashboardDocumentTable('#dashboard-document-table') },
+            { selector: '#leave-dashboard-approval-table', action: () => leaveDashboardApprovalTable('#leave-dashboard-approval-table') },
+            { selector: '#leave-dashboard-approval-list', action: () => leaveDashboardApprovalList() },
+            { selector: '#sta-for-approval-list', action: () => leaveSTAForApprovalList() },
+            { selector: '#sales-proposal-for-ci-dashboard-list', action: () => salesProposalForCIDashboard() },
+            { selector: '#sales-proposal-for-ci-verification-dashboard-list', action: () => salesProposalForCIVerificationDashboard() },
+            { selector: '#sales-proposal-for-verification-dashboard-list', action: () => salesProposalForVerificationDashboard() },
+            { 
+                selector: '#daily-employee-status-dashboard-table', 
+                action: () => {
+                    dailyEmployeeStatusDashboard('#daily-employee-status-dashboard-table');
+                    getEmployeeStatusCount();
+                } 
+            },
+            { selector: '#absent-employee-list', action: () => generateAbsentEmployeeList() },
+            { selector: '#lead-monitoring-list', action: () => generateLeadMonitoringList() },
+            { selector: '#late-employee-list', action: () => generateLateEmployeeList() },
+            { selector: '#on-leave-employee-list', action: () => generateOnLeaveEmployeeList() },
+            { selector: '#official-business-employee-list', action: () => generateOfficialBusinessEmployeeList() },
+            { selector: '#for-initial-approval-list', action: () => dashboardInitialApprovalList() },
+            { selector: '#for-final-approval-list', action: () => dashboardFinalApprovalList() },
+            { selector: '#for-final-approval-list-2', action: () => dashboardFinalApprovalList2() },
+            { selector: '#parts-incoming-dashboard-table', action: () => partsIncomingTable('#parts-incoming-dashboard-table') },
+            { selector: '#parts-incoming-dashboard-list', action: () => partsIncomingList() },
+            { selector: '#parts-transaction-dashboard-list', action: () => partsTransactionList() },
+            { selector: '#dashboard-internal-job-order-list', action: () => internalJobOrderList() },
+            { selector: '#parts-transaction-dashboard-table', action: () => partsTransactionTable('#parts-transaction-dashboard-table') }
+        ];
+
+        // Async function to run them one-by-one with a tiny staggered delay
+        async function loadDashboardSequentially() {
+            for (const task of dashboardTasks) {
+                if ($(task.selector).length) {
+                    task.action();
+                    // Optional: Add a small delay (e.g., 50ms) between triggers to let the UI breathe
+                    await new Promise(resolve => setTimeout(resolve, 50)); 
+                }
+            }
         }
 
-        if($('#dashboard-transmittal-table').length){
-            transmittalTable('#dashboard-transmittal-table');
-        }
+        // Execute the sequential loader on page load
+        loadDashboardSequentially();
 
-        if($('#dashboard-transmittal-list').length){
-            transmittalList();
-        }
-
-        if($('#travel-approval-form-table').length){
-            travelApprovalFormTable('#travel-approval-form-table');
-        }
-
-        if($('#travel-approval-form-list').length){
-            travelApprovalFormList();
-        }
-
-        if($('#dashboard-sales-proposal-for-initial-approval-table').length){
-            dashboardInitialApproval('#dashboard-sales-proposal-for-initial-approval-table');
-        }
-
-        if($('#dashboard-sales-proposal-for-final-approval-table').length){
-            dashboardFinalApproval('#dashboard-sales-proposal-for-final-approval-table');
-        }
-
-        if($('#dashboard-document-table').length){
-            dashboardDocumentTable('#dashboard-document-table');
-        }
-
-        if($('#leave-dashboard-approval-table').length){
-            leaveDashboardApprovalTable('#leave-dashboard-approval-table');
-        }
-
-        if($('#leave-dashboard-approval-list').length){
-            leaveDashboardApprovalList();
-        }
-
-        if($('#sta-for-approval-list').length){
-            leaveSTAForApprovalList();
-        }
-
-        if($('#sales-proposal-for-ci-dashboard-list').length){
-            salesProposalForCIDashboard();
-        }
-
-        if($('#sales-proposal-for-ci-verification-dashboard-list').length){
-            salesProposalForCIVerificationDashboard();
-        }
-
-        if($('#sales-proposal-for-verification-dashboard-list').length){
-            salesProposalForVerificationDashboard();
-        }
-
-        if($('#daily-employee-status-dashboard-table').length){
-            dailyEmployeeStatusDashboard('#daily-employee-status-dashboard-table');
-            getEmployeeStatusCount();
-        }
-
-        $(document).on('click','#apply-dashboard-filter-attendance-status',function() {
+        // Event handlers remain the same
+        $(document).on('click', '#apply-dashboard-filter-attendance-status', function() {
             generateAbsentEmployeeList();
             generateLateEmployeeList();
             generateOnLeaveEmployeeList();
             generateOfficialBusinessEmployeeList();
         });
 
-        $(document).on('click','#apply-dashboard-filter-lead-status',function() {
-             generateLeadMonitoringList();
-        });
-
-
-        if($('#absent-employee-list').length){
-            generateAbsentEmployeeList();
-        }
-
-        if($('#lead-monitoring-list').length){
+        $(document).on('click', '#apply-dashboard-filter-lead-status', function() {
             generateLeadMonitoringList();
-        }
-
-        if($('#late-employee-list').length){
-            generateLateEmployeeList();
-        }
-
-        if($('#on-leave-employee-list').length){
-            generateOnLeaveEmployeeList();
-        }
-
-        if($('#official-business-employee-list').length){
-            generateOfficialBusinessEmployeeList();
-        }
-
-        if($('#for-initial-approval-list').length){
-            dashboardInitialApprovalList();
-        }
-
-        if($('#for-final-approval-list').length){
-            dashboardFinalApprovalList();
-        }
-
-        if($('#for-final-approval-list-2').length){
-            dashboardFinalApprovalList2();
-        }
-        
-        if($('#parts-incoming-dashboard-table').length){
-            partsIncomingTable('#parts-incoming-dashboard-table');
-        }
-        
-        if($('#parts-incoming-dashboard-list').length){
-            partsIncomingList();
-        }
-
-        if($('#parts-transaction-dashboard-list').length){
-            partsTransactionList();
-        }
-
-        if($('#dashboard-internal-job-order-list').length){
-            internalJobOrderList();
-        }
-
-        if($('#parts-transaction-dashboard-table').length){
-            partsTransactionTable('#parts-transaction-dashboard-table');
-        }
+        });
 
         /*document.querySelector('#record-attendance').addEventListener('click', async function() {
             getLocation('location');

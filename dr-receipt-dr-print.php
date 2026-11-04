@@ -60,6 +60,7 @@
         $unitImage = $systemModel->checkImage($salesProposalDetails['unit_image'], 'default');
         $salesProposalStatusBadge = $salesProposalModel->getSalesProposalStatus($salesProposalStatus);
         $createdDate = $systemModel->checkDate('default', $salesProposalDetails['created_date'] ?? null, '', 'd-M-Y', '');
+        $releasedDate = $systemModel->checkDate('default', $salesProposalDetails['released_date'] ?? null, '', 'd-M-Y', '');
 
         $extension = pathinfo($unitImage, PATHINFO_EXTENSION);
         
@@ -152,6 +153,7 @@
     $pdf->Cell(88, 4, strtoupper($customerName), 0, 0, 'L', 0, '', 1);
     $pdf->Cell(30, 4, '     ', 0, 0 , 'L', '', 1);
     $pdf->Cell(30, 4, strtoupper(date('d-M-Y')), 0, 0, 'L', 0, '', 1);
+    //$pdf->Cell(30, 4, strtoupper($releasedDate), 0, 0, 'L', 0, '', 1);
     $pdf->Cell(1, 4, '     ', 0, 0 , 'L', '', 1);
     $pdf->Cell(10, 4, $drNumber, 0, 0, 'L', 0, '', 1);
     $pdf->Ln(8);

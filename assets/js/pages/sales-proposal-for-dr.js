@@ -32,6 +32,10 @@
             salesProposalSummaryJobOrderTable();
         }
 
+        if($('#sales-proposal-other-documents-table').length){
+            salesProposalOtherDocumentsTable('#sales-proposal-other-documents-table');
+        }
+
         if($('#summary-amount-of-deposit-table').length){
             salesProposalSummaryDepositTable();
         }
@@ -96,7 +100,41 @@
             displayDetails('get sales proposal condition details');
         });
 
-         $(document).on('click','.delete-sales-proposal-condition',function() {
+        $(document).on('click', '.deposit-checkbox', function() {
+            var checkedCount = $('.deposit-checkbox:checked').length;
+            
+            if (checkedCount > 0) {
+                $('#print-credit-memo').removeClass('d-none');
+            } else {
+                $('#print-credit-memo').addClass('d-none');
+            }
+        });
+
+        $(document).on('click', '#print-credit-memo', function(e) {
+            e.preventDefault(); // Prevent default anchor behavior if it's an <a> tag
+            
+            var checkedValues = [];
+            $('.deposit-checkbox:checked').each(function() {
+                checkedValues.push($(this).val());
+            });
+            
+            // Ensure at least one is checked before proceeding
+            if (checkedValues.length === 0) {
+                return;
+            }
+            
+            // Get the sales proposal ID from PHP / DOM
+            const sales_proposal_id = $('#sales-proposal-id').text();
+            
+            // Join the values with commas (e.g., &deposit_id=1,2,3)
+            var depositIds = checkedValues.join(',');
+            
+            // Construct the final URL and open in a new tab
+            var url = 'credit-memo.php?id=' + sales_proposal_id + '&deposit_id=' + depositIds;
+            window.open(url, '_blank');
+        });
+
+        $(document).on('click','.delete-sales-proposal-condition',function() {
             const sales_proposal_condition_id = $(this).data('sales-proposal-condition-id');
             const transaction = 'delete sales proposal condition';
 
@@ -1852,6 +1890,7 @@ function salesProposalDepositAmountTable(datatable_name, buttons = false, show_a
     var settings;
 
     const column = [ 
+        { 'data' : 'CHECK_BOX' },
         { 'data' : 'DEPOSIT_DATE' },
         { 'data' : 'REFERENCE_NUMBER' },
         { 'data' : 'DEPOSIT_AMOUNT' },
@@ -1859,10 +1898,11 @@ function salesProposalDepositAmountTable(datatable_name, buttons = false, show_a
     ];
 
     const column_definition = [
-        { 'width': '25%', 'type': 'date', 'aTargets': 0 },
-        { 'width': '30%', 'aTargets': 1 },
+        { 'width': '5%', 'aTargets': 0 },
+        { 'width': '20%', 'type': 'date', 'aTargets': 1 },
         { 'width': '30%', 'aTargets': 2 },
-        { 'width': '15%','bSortable': false, 'aTargets': 3 }
+        { 'width': '30%', 'aTargets': 3 },
+        { 'width': '15%','bSortable': false, 'aTargets': 4 }
     ];
 
     const length_menu = show_all ? [[-1], ['All']] : [[10, 25, 50, 100, -1], [10, 25, 50, 100, 'All']];
@@ -1882,7 +1922,7 @@ function salesProposalDepositAmountTable(datatable_name, buttons = false, show_a
                 showErrorDialog(fullErrorMessage);
             }
         },
-        'order': [[ 0, 'asc' ]],
+        'order': [[ 1, 'asc' ]],
         'columns' : column,
         'columnDefs': column_definition,
         'lengthMenu': length_menu,
@@ -1925,6 +1965,62 @@ function salesProposalAdditionalJobOrderTable(datatable_name, buttons = false, s
         { 'width': '15%', 'aTargets': 3 },
         { 'width': '15%', 'aTargets': 4 },
         { 'width': '15%','bSortable': false, 'aTargets': 5 }
+    ];
+
+    const length_menu = show_all ? [[-1], ['All']] : [[10, 25, 50, 100, -1], [10, 25, 50, 100, 'All']];
+
+    settings = {
+        'ajax': { 
+            'url' : 'view/_sales_proposal_generation.php',
+            'method' : 'POST',
+            'dataType': 'json',
+            'data': {'type' : type, 'sales_proposal_id' : sales_proposal_id},
+            'dataSrc' : '',
+            'error': function(xhr, status, error) {
+                var fullErrorMessage = `XHR status: ${status}, Error: ${error}`;
+                if (xhr.responseText) {
+                    fullErrorMessage += `, Response: ${xhr.responseText}`;
+                }
+                showErrorDialog(fullErrorMessage);
+            }
+        },
+        'order': [[ 0, 'asc' ]],
+        'columns' : column,
+        'columnDefs': column_definition,
+        'lengthMenu': length_menu,
+        'language': {
+            'emptyTable': 'No data found',
+            'searchPlaceholder': 'Search...',
+            'search': '',
+            'loadingRecords': 'Just a moment while we fetch your data...'
+        }
+    }
+
+    if (buttons) {
+        settings.dom = "<'row'<'col-sm-3'l><'col-sm-6 text-center mb-2'B><'col-sm-3'f>>" +  "<'row'<'col-sm-12'tr>>" + "<'row'<'col-sm-5'i><'col-sm-7'p>>";
+        settings.buttons = ['csv', 'excel', 'pdf'];
+    }
+
+    destroyDatatable(datatable_name);
+
+    $(datatable_name).dataTable(settings);
+}
+
+function salesProposalOtherDocumentsTable(datatable_name, buttons = false, show_all = false){
+    const sales_proposal_id = $('#sales-proposal-id').text();
+    const type = 'sales proposal other documents table';
+    var settings;
+
+    const column = [ 
+        { data: 'DOCUMENT' },
+        { data: 'CREATED_DATE' },
+        { data: 'ACTION' },
+    ];
+
+    const column_definition = [
+        { width: '65%', targets: 0 },
+        { width: '20%', orderable: false, targets: 1 },
+        { width: '15%', orderable: false, targets: 2 },
     ];
 
     const length_menu = show_all ? [[-1], ['All']] : [[10, 25, 50, 100, -1], [10, 25, 50, 100, 'All']];

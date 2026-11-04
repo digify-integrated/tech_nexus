@@ -136,11 +136,11 @@
             const transaction = 'complete cif';
     
             Swal.fire({
-                title: 'Confirm CIF Deletion',
-                text: 'Are you sure you want to delete this cif?',
+                title: 'Confirm CIF Completion',
+                text: 'Are you sure you want to tag this cif as completed?',
                 icon: 'warning',
                 showCancelButton: !0,
-                confirmButtonText: 'Delete',
+                confirmButtonText: 'Complete',
                 cancelButtonText: 'Cancel',
                 confirmButtonClass: 'btn btn-danger mt-2',
                 cancelButtonClass: 'btn btn-secondary ms-2 mt-2',
@@ -170,7 +170,7 @@
                                     reloadDatatable('#cif-table');
                                 }
                                 else {
-                                    showNotification('CanceCompletel CIF Error', response.message, 'danger');
+                                    showNotification('Complete CIF Error', response.message, 'danger');
                                 }
                             }
                         },
@@ -226,7 +226,7 @@
                                     reloadDatatable('#cif-table');
                                 }
                                 else {
-                                    showNotification('CanceCompletel CIF Error', response.message, 'danger');
+                                    showNotification('Complete CIF Error', response.message, 'danger');
                                 }
                             }
                         },
@@ -360,6 +360,10 @@
 
         $(document).on('change', '#unit_price, #dealer_discount', function() {
             calculateNetPrice();
+        });
+
+        $(document).on('click','#submit-filter',function() {
+            cifTable('#cif-table');
         });
     });
 })(jQuery);
@@ -636,7 +640,7 @@ function loadSupplierQuotationForm() {
                         fileSection = `
                             <div class="d-flex align-items-center justify-content-between p-2 rounded border mb-2 bg-light">
                                 <a href="${sup.supplier_quotation}" target="_blank" class="text-decoration-none small text-truncate me-2 fw-medium">
-                                    <i class="ti ti-file-description text-primary me-1"></i> View Current File
+                                    <i class="ti ti-file-description text-primary me-1"></i> View Supplier Quotation
                                 </a>
                                 <button type="button" class="btn btn-sm btn-link text-danger p-0 delete-file-btn ${hidden}" data-supplier-id="${sup.cif_supplier_id}" title="Delete File">
                                     <i class="ti ti-trash"></i>
@@ -658,7 +662,7 @@ function loadSupplierQuotationForm() {
 
                     // 2. Collapsible section for SPAFs
                     let spafCollapsible = '';
-                    if (!sup.supplier_quotation) {
+                    if (sup.supplier_quotation) {
                         let spafListHtml = '';
                         let spafCount = sup.spafs && sup.spafs.length > 0 ? sup.spafs.length : 0;
                         
@@ -740,22 +744,25 @@ function loadSupplierQuotationForm() {
                                 <h5 class="mb-0 fw-bold">
                                     <i class="ti ti-building-store text-primary me-2"></i> ${sup.supplier_name}
                                 </h5>
-                                ${spafButton}
                             </div>
                             <div class="card-body">
                                 <div class="row g-3">
                                     <!-- Quotation File Section -->
+                                    <div class="col-md-12">
+                                        
+                                        ${fileSection}
+                                    </div>
+                                    <!-- Quotation File Section -->
                                     <div class="col-md-6">
                                         <label class="form-label small fw-bold text-muted uppercase">Supplier Quotation</label>
-                                        ${fileSection}
-                                        <input type="file" class="form-control form-control-sm ${hidden}" name="suppliers[${sup.cif_supplier_id}][quotation_file]">
+                                        <input type="file" class="form-control form-control-sm" name="suppliers[${sup.cif_supplier_id}][quotation_file]" ${disabled}>
                                     </div>
 
                                     <!-- Quoted Amount Section -->
                                     <div class="col-md-6">
                                         <label class="form-label small fw-bold text-muted uppercase">Quoted Amount</label>
                                         <div class="input-group input-group-sm">
-                                            <span class="input-group-text">$</span>
+                                            <span class="input-group-text">₱</span>
                                             <input type="number" class="form-control" name="suppliers[${sup.cif_supplier_id}][quoted_amount]" min="0" step="0.01" value="${sup.quoted_amount || '0'}" ${disabled}>
                                         </div>
                                     </div>
@@ -766,8 +773,6 @@ function loadSupplierQuotationForm() {
                                         <textarea class="form-control form-control-sm" name="suppliers[${sup.cif_supplier_id}][remarks]" rows="2" placeholder="Add remarks or notes..." ${disabled}>${sup.remarks || ''}</textarea>
                                     </div>
                                 </div>
-
-                                ${spafCollapsible}
                             </div>
                         </div>
                     `;

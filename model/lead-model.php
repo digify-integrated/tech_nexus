@@ -63,6 +63,19 @@ class LeadModel {
         return $stmt->fetch(PDO::FETCH_ASSOC);
     }
 
+    public function getSPAFCount($cif_id) {
+        $stmt = $this->db->getConnection()->prepare('
+            SELECT COUNT(*) AS total 
+            FROM spaf 
+            WHERE cif_id = :cif_id
+        ');
+
+        $stmt->bindValue(':cif_id', $cif_id, PDO::PARAM_INT);
+        $stmt->execute();
+
+        return $stmt->fetch(PDO::FETCH_ASSOC);
+    }
+
     public function checkCIFExist($cif_id) {
         $stmt = $this->db->getConnection()->prepare('
             SELECT COUNT(*) AS total 
@@ -215,6 +228,7 @@ class LeadModel {
     public function insertQuotation(
         $lead_id,
         $leads_product_inquiry_id,
+        $spaf_id,
         $company_id,
         $price,
         $quantity,
@@ -233,6 +247,7 @@ class LeadModel {
             INSERT INTO quotations (
                 lead_id,
                 leads_product_inquiry_id,
+                spaf_id,
                 company_id,
                 price,
                 quantity,
@@ -250,6 +265,7 @@ class LeadModel {
                 :lead_id,
                 :leads_product_inquiry_id,
                 :company_id,
+                :spaf_id,
                 :price,
                 :quantity,
                 :discount,
@@ -267,6 +283,7 @@ class LeadModel {
         $stmt->bindValue(':lead_id', $lead_id, PDO::PARAM_INT);
         $stmt->bindValue(':leads_product_inquiry_id', $leads_product_inquiry_id, PDO::PARAM_INT);
         $stmt->bindValue(':company_id', $company_id, PDO::PARAM_STR);
+        $stmt->bindValue(':spaf_id', $spaf_id, PDO::PARAM_STR);
         $stmt->bindValue(':price', $price, PDO::PARAM_STR);
         $stmt->bindValue(':quantity', $quantity, PDO::PARAM_STR);
         $stmt->bindValue(':discount', $discount, PDO::PARAM_STR);
@@ -863,6 +880,26 @@ class LeadModel {
         $stmt->execute();
     }
 
+    public function completeSpaf(
+        $spaf_id,
+        $last_log_by
+    ) {
+
+        $stmt = $this->db->getConnection()->prepare('
+            UPDATE spaf
+            SET
+                spaf_status = "Completed",
+                completed_date = NOW(),
+                last_log_by = :last_log_by
+            WHERE spaf_id = :spaf_id
+        ');
+
+        $stmt->bindValue(':spaf_id', $spaf_id, PDO::PARAM_INT);
+        $stmt->bindValue(':last_log_by', $last_log_by, PDO::PARAM_INT);
+
+        $stmt->execute();
+    }
+
     public function onProcessCIF(
         $cif_id,
         $last_log_by
@@ -934,7 +971,7 @@ class LeadModel {
         // 2. For each supplier, fetch their related SPAFs for this CIF
         foreach ($suppliers as &$sup) {
             $spafStmt = $this->db->getConnection()->prepare('
-                SELECT spaf_id, spaf_reference_no, unit_price, net_price, created_at 
+                SELECT spaf_id, spaf_reference_no, unit_price, net_price, spaf_status, created_at 
                 FROM spaf 
                 WHERE cif_id = :cif_id AND supplier_id = :supplier_id
             ');
@@ -1601,9 +1638,29 @@ public function updateCifSupplierQuotation($cif_supplier_id, $supplier_quotation
 
         if (!empty($filter_status)) {
 
-            $query .= " AND status IN ($filter_status)";
+            $query .= " AND spaf_status IN ($filter_status)";
         }
 
+        $query .= ' ORDER BY spaf_id DESC';
+
+        $stmt = $this->db->getConnection()->prepare($query);
+
+        $stmt->execute($params);
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function generateLeadSPAFTable(
+        $lead_id
+    ) {
+
+        $query = "
+            SELECT *
+            FROM spaf
+            WHERE lead_id = $lead_id AND spaf_status = 'Completed'
+        ";
+
+        $params = [];
         $query .= ' ORDER BY spaf_id DESC';
 
         $stmt = $this->db->getConnection()->prepare($query);
@@ -1635,6 +1692,23 @@ public function updateCifSupplierQuotation($cif_supplier_id, $supplier_quotation
         $stmt = $this->db->getConnection()->prepare($query);
 
         $stmt->execute($params);
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function generateCIFSpafTable() {
+
+        $query = '
+            SELECT *
+            FROM cif
+            WHERE status = "Completed"
+        ';
+
+        $query .= ' ORDER BY cif_id DESC';
+
+        $stmt = $this->db->getConnection()->prepare($query);
+
+        $stmt->execute();
 
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }

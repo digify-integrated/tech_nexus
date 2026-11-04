@@ -29,8 +29,8 @@
                       echo '<option value="Department">Department</option>';
                     }
                     else{
-                      echo '<option value="Customer">Customer</option>
-                          <option value="Miscellaneous">Miscellaneous</option>
+                      echo '<option value="Customer">Sales Proposal</option>
+                          <option value="Miscellaneous">Over The Counter</option>
                             <option value="Internal">Internal</option>';
                     }
                     ?>
@@ -92,8 +92,8 @@
                 $suppliesHidden = 'd-none';
               }
             ?>
-            <label class="col-lg-2 col-form-label  <?php if($company != '3') echo 'd-none'; ?>">Issuance Number</label>
-            <div class="col-lg-4 <?php if($company != '3') echo 'd-none'; ?>">
+            <label class="col-lg-2 col-form-label d-none">Issuance Number</label>
+            <div class="col-lg-4 d-none">
               <input type="text" class="form-control" id="issuance_no" name="issuance_no" maxlength="100" autocomplete="off">
             </div>
             <label class="col-lg-2 col-form-label customer-reference-details d-none">Customer Reference <span class="text-danger">*</span></label>
@@ -105,8 +105,8 @@
             </div>
           </div>
           <div class="form-group row ">
-            <label class="col-lg-2 col-form-label sp-no">Sales Proposal Number</label>
-            <div class="col-lg-4 sp-no">
+            <label class="col-lg-2 col-form-label sp-no d-none">Sales Proposal Number</label>
+            <div class="col-lg-4 sp-no d-none">
               <input type="text" class="form-control" id="sales_proposal_number" name="sales_proposal_number" maxlength="100" autocomplete="off">
             </div>
             <label class="col-lg-2 col-form-label <?php if($company == '3' || $company == '15') echo 'd-none'; ?>">Issuance Date</label>

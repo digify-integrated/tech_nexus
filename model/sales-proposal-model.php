@@ -559,11 +559,18 @@ public function deleteRequiredSalesProposalParts($salesProposalID) {
         $stmt->execute();
     }
     # -------------------------------------------------------------
-    public function updateSalesProposalOtherDocument($p_sales_proposal_id, $p_other_document_file, $p_last_log_by) {
-        $stmt = $this->db->getConnection()->prepare('CALL updateSalesProposalOtherDocument(:p_sales_proposal_id, :p_other_document_file, :p_last_log_by)');
+    public function updateSalesProposalOtherDocument($p_sales_proposal_id, $p_document_name, $p_file_path, $p_last_log_by) {
+        $stmt = $this->db->getConnection()->prepare('
+            INSERT INTO sales_proposal_other_document 
+            (sales_proposal_id, document_name, file_path, last_log_by) 
+            VALUES (:p_sales_proposal_id, :p_document_name, :p_file_path, :p_last_log_by)
+        ');
+        
         $stmt->bindValue(':p_sales_proposal_id', $p_sales_proposal_id, PDO::PARAM_INT);
-        $stmt->bindValue(':p_other_document_file', $p_other_document_file, PDO::PARAM_STR);
+        $stmt->bindValue(':p_document_name', $p_document_name, PDO::PARAM_STR);
+        $stmt->bindValue(':p_file_path', $p_file_path, PDO::PARAM_STR);
         $stmt->bindValue(':p_last_log_by', $p_last_log_by, PDO::PARAM_INT);
+        
         $stmt->execute();
     }
     public function updateDepositStatus($p_sales_proposal_id, $p_status, $p_reason, $p_last_log_by) {
@@ -1815,6 +1822,13 @@ public function deleteRequiredSalesProposalParts($salesProposalID) {
     public function deleteSalesProposalCondition($p_sales_proposal_condition_id) {
         $stmt = $this->db->getConnection()->prepare('DELETE FROM sales_proposal_condition WHERE sales_proposal_condition_id = :p_sales_proposal_condition_id');
         $stmt->bindValue(':p_sales_proposal_condition_id', $p_sales_proposal_condition_id, PDO::PARAM_INT);
+        $stmt->execute();
+        return $stmt->fetch(PDO::FETCH_ASSOC);
+    }
+
+    public function deleteSalesProposalOtherDocument($p_sales_proposal_other_document_id) {
+        $stmt = $this->db->getConnection()->prepare('DELETE FROM sales_proposal_other_document WHERE sales_proposal_other_document_id = :p_sales_proposal_other_document_id');
+        $stmt->bindValue(':p_sales_proposal_other_document_id', $p_sales_proposal_other_document_id, PDO::PARAM_INT);
         $stmt->execute();
         return $stmt->fetch(PDO::FETCH_ASSOC);
     }
