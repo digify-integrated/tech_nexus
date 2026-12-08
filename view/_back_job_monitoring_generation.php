@@ -81,7 +81,7 @@ if(isset($_POST['type']) && !empty($_POST['type'])){
 
                 $backjob_monitoring_id_encrypted = $securityModel->encryptData($backjob_monitoring_id);
 
-                if($type == 'Warranty'){
+                if($type == 'Warranty' || $type == 'FOC Repair/Warranty'){
                     $salesProposalDetails = $salesProposalModel->getWarrantySalesProposalFromProduct($product_id);
                     $sales_proposal_number = $salesProposalDetails['sales_proposal_number'] ?? null;
                     $customer_id = $salesProposalDetails['customer_id'] ?? null;
@@ -188,7 +188,7 @@ if(isset($_POST['type']) && !empty($_POST['type'])){
 
                 $backjob_monitoring_id_encrypted = $securityModel->encryptData($backjob_monitoring_id);
 
-                if($type == 'Warranty'){
+                if($type == 'Warranty' || $type == 'FOC Repair/Warranty'){
                     $salesProposalDetails = $salesProposalModel->getWarrantySalesProposalFromProduct($product_id);
                     $sales_proposal_number = $salesProposalDetails['sales_proposal_number'] ?? null;
                     $customer_id = $salesProposalDetails['customer_id'] ?? null;
@@ -299,7 +299,7 @@ if(isset($_POST['type']) && !empty($_POST['type'])){
 
                 $backjob_monitoring_id_encrypted = $securityModel->encryptData($backjob_monitoring_id);
 
-                if($type == 'Warranty'){
+               if($type == 'Warranty' || $type == 'FOC Repair/Warranty'){
                     $salesProposalDetails = $salesProposalModel->getWarrantySalesProposalFromProduct($product_id);
                     $sales_proposal_number = $salesProposalDetails['sales_proposal_number'] ?? null;
                     $customer_id = $salesProposalDetails['customer_id'] ?? null;
@@ -406,7 +406,7 @@ if(isset($_POST['type']) && !empty($_POST['type'])){
 
                 $backjob_monitoring_id_encrypted = $securityModel->encryptData($backjob_monitoring_id);
 
-                if($type == 'Warranty'){
+                if($type == 'Warranty' || $type == 'FOC Repair/Warranty'){
                     $salesProposalDetails = $salesProposalModel->getWarrantySalesProposalFromProduct($product_id);
                     $sales_proposal_number = $salesProposalDetails['sales_proposal_number'] ?? null;
                     $customer_id = $salesProposalDetails['customer_id'] ?? null;

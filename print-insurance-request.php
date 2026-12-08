@@ -71,17 +71,26 @@
 
         } else {
             $salesProposalDetails = $salesProposalModel->getSalesProposal($sales_proposal_id);
-            $customer_id = $salesProposalDetails['customer_id'];
+            $customer_id = $salesProposalDetails['customer_id'] ?? '';
             $productID = $salesProposalDetails['product_id'] ?? '';
 
             $productDetails = $productModel->getProduct($productID);
             $stockNumber = $productDetails['stock_number']?? '';
 
-            $customerDetails = $customerModel->getPersonalInformation($customer_id);
-            $customerName = $customerDetails['file_as'] ?? '';
-
             $customerPrimaryAddress = $customerModel->getCustomerPrimaryAddress($customer_id);
-            $address = $customerPrimaryAddress['address'] . ', ' . $customerPrimaryAddress['city_name'] . ', ' . $customerPrimaryAddress['state_name'] . ', ' . $customerPrimaryAddress['country_name'];
+
+            if(empty($customer_id)){
+                $customerName = 'Christian General Motors Inc.';
+                $address = 'KM 112 Maharlika Highway, Cabanatuanc City, Nueva Ecija';
+            }
+            else{
+
+                $customerDetails = $customerModel->getPersonalInformation($customer_id);
+                $customerName = $customerDetails['file_as'] ?? '';
+            
+                $address = $customerPrimaryAddress['address'] ?? '' . ', ' . $customerPrimaryAddress['city_name'] ?? '' . ', ' . $customerPrimaryAddress['state_name'] ?? '' . ', ' . $customerPrimaryAddress['country_name'] ?? '';
+            }
+            
         }
 
         $inceptionDate = $systemModel->checkDate('empty', $insuranceRequestDetails['inception_date'], '', 'm/d/Y', '');

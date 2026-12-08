@@ -528,6 +528,16 @@ class SalesProposalController {
                 $insurancePremiumThirdYear = str_replace(',', '', $_POST['insurance_premium_third_year']);
                 $insurancePremiumFourthYear = str_replace(',', '', $_POST['insurance_premium_fourth_year']);
 
+                $productDetails = $this->productModel->getProduct($productID);
+                $productStatus = $productDetails['product_status'] ?? 'Draft';
+
+                $countSalesProposalWithApplication = $this->salesProposalModel->countSalesProposalWithApplication($salesProposalID, $productID)['total'] ?? 0;
+
+                if(($productStatus == 'With Application' || $countSalesProposalWithApplication > 0) && $productType == 'Unit'){
+                    echo json_encode(['success' => false, 'withApplication' => true, 'productStatus' => $productDetails['product_status']]);
+                    exit;
+                }
+
                 $salesProposalNumber = $this->systemSettingModel->getSystemSetting(6)['value'] + 1;
 
                 $salesProposalID = $this->salesProposalModel->insertSalesProposal($salesProposalNumber, $customerID, $comakerID, $additional_maker_id, $comaker_id2, $productType, $transactionType, $financingInstitution, $referredBy, $releaseDate, $startDate, $firstDueDate, $termLength, $termType, $numberOfPayments, $paymentFrequency, $remarks, $userID, $initialApprovingOfficer, $finalApprovingOfficer, $renewalTag, $applicationSourceID, $commissionAmount, $companyID, $pms_catalog_id, $add_on_labor_rate, $pms_labor_total, $add_on_consumables_rate, $pms_consumable_total, $userID);
@@ -2554,7 +2564,9 @@ class SalesProposalController {
             exit;
         }*/
 
-        if($productStatus == 'With Application'){
+        $countSalesProposalWithApplication = $this->salesProposalModel->countSalesProposalWithApplication($salesProposalID, $productID)['total'] ?? 0;
+
+        if(($productStatus == 'With Application' || $countSalesProposalWithApplication > 0) && $productType == 'Unit'){
             echo json_encode(['success' => false, 'withApplication' => true, 'productStatus' => $productDetails['product_status']]);
             exit;
         }
@@ -2584,6 +2596,13 @@ class SalesProposalController {
                 echo json_encode(['success' => false, 'comakerRelation' => true]);
                 exit;
             }
+        }
+
+        $countSalesProposalWithApplication = $this->salesProposalModel->countSalesProposalWithApplication($salesProposalID, $productID)['total'] ?? 0;
+
+        if(($productStatus == 'With Application' || $countSalesProposalWithApplication > 0) && $productType == 'Unit'){
+            echo json_encode(['success' => false, 'withApplication' => true, 'productStatus' => $productDetails['product_status']]);
+            exit;
         }
     
         $this->salesProposalModel->updateSalesProposalStatus($salesProposalID, $contactID, 'For Initial Approval', '', $userID);
@@ -2692,7 +2711,8 @@ class SalesProposalController {
         $customerDetails = $this->customerModel->getPersonalInformation($customerID);
         $customerName = strtoupper($customerDetails['file_as'] ?? null);
 
-        $productDetails = $this->productModel->getProduct($productID);
+        $productDetails = $this->productModel->getProduct($productID);        
+        $productStatus = $productDetails['product_status'] ?? 'Draft';
 
         /*$forChangeEngine = $salesProposalDetails['for_change_engine'] ?? 'No';
         $newEngineStencil = $salesProposalDetails['new_engine_stencil'] ?? null;
@@ -2762,6 +2782,13 @@ class SalesProposalController {
 
         if($productType == 'Unit' && $depositTotal == 0 && empty($no_deposit_approval)){
             echo json_encode(['success' => false, 'depositZero' => true]);
+            exit;
+        }
+
+        $countSalesProposalWithApplication = $this->salesProposalModel->countSalesProposalWithApplication($salesProposalID, $productID)['total'] ?? 0;
+
+        if(($productStatus == 'With Application' || $countSalesProposalWithApplication > 0) && $productType == 'Unit'){
+            echo json_encode(['success' => false, 'withApplication' => true, 'productStatus' => $productDetails['product_status']]);
             exit;
         }
     
@@ -2945,7 +2972,9 @@ class SalesProposalController {
 
         $allowedStatuses = ['For Sale', 'For Return', 'Rented'];
 
-        if (!empty($productStatus) && !in_array($productStatus, $allowedStatuses, true) && $productType == 'Unit') {
+        $countSalesProposalWithApplication = $this->salesProposalModel->countSalesProposalWithApplication($salesProposalID, $productID)['total'] ?? 0;
+
+        if ((!empty($productStatus) && !in_array($productStatus, $allowedStatuses, true) || $countSalesProposalWithApplication > 0) && $productType == 'Unit') {
             echo json_encode([
                 'success' => false,
                 'withApplication' => true,
@@ -2957,14 +2986,14 @@ class SalesProposalController {
         $approverDetails = $this->userModel->getContactByContactID($finalApprovingOfficer);
         $approverEmail = $approverDetails['email'];
 
-        $this->salesProposalModel->updateSalesProposalStatus($salesProposalID, $contactID, 'For Final Approval', $initialApprovalRemarks, $userID);
-        
         $checkApprovalCondition = $this->salesProposalModel->checkApprovalCondition($salesProposalID, 'Before Final Approval');
         $total = $checkApprovalCondition['total'] ?? 0;
 
         if($total == 0){
             $this->sendFinalApproval($approverEmail, $salesProposalNumber, $customerName, $productType, $productDetails['stock_number'] ?? null);
-        }        
+        }
+        
+        $this->salesProposalModel->updateSalesProposalStatus($salesProposalID, $contactID, 'For Final Approval', $initialApprovalRemarks, $userID);
             
         echo json_encode(['success' => true]);
         exit;

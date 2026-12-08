@@ -302,8 +302,18 @@ class PartsReturnController {
                 echo json_encode(['success' => false, 'isInactive' => true]);
                 exit;
             }
-    
-            $cost = $this->partsReturnModel->getPartsReturnCartTotal($parts_return_id, 'total cost')['total'];
+
+            $partsReturnDetails = $this->partsReturnModel->getPartsReturn($parts_return_id);
+            $return_type = $partsReturnDetails['return_type'] ?? '';
+
+            if($return_type == 'Issuance to Supplier' || $return_type == 'Issuance to Stock'){
+                $cost = $this->partsReturnModel->getPartsReturnCartTotal($parts_return_id, 'total cost')['total'];
+            }
+            else{
+                $cost = $this->partsReturnModel->getPartsReturnCartTotalStock($parts_return_id, 'total cost')['total'];
+                
+            }
+
             $lines = $this->partsReturnModel->getPartsReturnCartTotal($parts_return_id, 'lines')['total'];
             $quantity = $this->partsReturnModel->getPartsReturnCartTotal($parts_return_id, 'quantity')['total'];
 

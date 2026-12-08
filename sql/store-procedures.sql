@@ -16691,6 +16691,8 @@ BEGIN
         SET new_part_price = ROUND(new_part_cost * 1.3, 2);
     ELSEIF p_company_id = 8 AND p_supplier_id != 9 THEN
         SET new_part_price = new_part_cost;
+    ELSEIF p_company_id = 1 THEN
+        SET new_part_price = new_part_cost;
     ELSE
         SET new_part_price = current_part_price;
     END IF;
@@ -21352,6 +21354,33 @@ BEGIN
         JOIN part_return_cart prc 
             ON ptc.part_transaction_id = prc.part_transaction_id
         WHERE prc.part_return_id = p_part_return_id;
+	ELSEIF p_type = 'lines' THEN
+        SELECT COUNT(part_return_cart_id) AS total
+        FROM part_return_cart
+        WHERE part_return_id = p_part_return_id;
+    ELSE
+        SELECT SUM(return_quantity) AS total
+        FROM part_return_cart
+        WHERE part_return_id = p_part_return_id;
+    END IF;
+END //
+
+CREATE PROCEDURE getPartsReturnCartTotalStock(IN p_part_return_id INT, IN p_type VARCHAR(20))
+BEGIN
+	IF p_type = 'total cost' THEN
+        SELECT 
+            SUM(ptc.part_cost * prc.return_quantity) AS total
+        FROM part ptc
+        JOIN part_return_cart prc 
+            ON ptc.part_id = prc.part_id
+        WHERE ptc.part_id IN (SELECT part_id from part_return_cart where prc.part_return_id = p_part_return_id);
+	ELSEIF p_type = 'total price' THEN
+        SELECT 
+            SUM(ptc.part_price * prc.return_quantity) AS total
+        FROM part ptc
+        JOIN part_return_cart prc 
+            ON ptc.part_id = prc.part_id
+        WHERE ptc.part_id IN (SELECT part_id from part_return_cart where prc.part_return_id = p_part_return_id);
 	ELSEIF p_type = 'lines' THEN
         SELECT COUNT(part_return_cart_id) AS total
         FROM part_return_cart

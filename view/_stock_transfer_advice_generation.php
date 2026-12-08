@@ -553,6 +553,106 @@ if(isset($_POST['type']) && !empty($_POST['type'])){
 
             echo json_encode($response);
         break;
+
+        case 'part item table 2':
+            $part_id = $_POST['parts_id'];
+
+            $parts_return_start_date = $systemModel->checkDate('empty', $_POST['sta_start_date'], '', 'Y-m-d', '');
+            $parts_return_end_date = $systemModel->checkDate('empty', $_POST['sta_end_date'], '', 'Y-m-d', '');
+
+            $query = 'SELECT * FROM stock_transfer_advice_cart
+            WHERE part_id = :part_id';
+
+            if(!empty($parts_return_start_date) && !empty($parts_return_end_date)){
+                $query .= ' AND stock_transfer_advice_id IN (SELECT stock_transfer_advice_id  FROM stock_transfer_advice WHERE DATE(completion_date) BETWEEN :parts_return_start_date AND :parts_return_end_date AND sta_status IN ("Posted", "Completed") AND transferred_to = "958")';
+            }
+
+            $sql = $databaseModel->getConnection()->prepare($query);
+            $sql->bindValue(':part_id', $part_id, PDO::PARAM_STR);
+
+            if(!empty($parts_return_start_date) && !empty($parts_return_end_date)){
+                $sql->bindValue(':parts_return_start_date', $parts_return_start_date, PDO::PARAM_STR);
+                $sql->bindValue(':parts_return_end_date', $parts_return_end_date, PDO::PARAM_STR);
+            }
+
+            $sql->execute();
+            $options = $sql->fetchAll(PDO::FETCH_ASSOC);
+            $sql->closeCursor();
+
+            foreach ($options as $row) {
+                $stock_transfer_advice_cart_id = $row['stock_transfer_advice_cart_id'];
+                $stock_transfer_advice_id  = $row['stock_transfer_advice_id'];
+                $part_id = $row['part_id'];
+                $quantity = $row['quantity'];
+                $part_from = $row['part_from'];
+
+                $stockTransferAdviceDetails = $stockTransferAdviceModel->getStockTransferAdvice($stock_transfer_advice_id);
+                $sta_status = $stockTransferAdviceDetails['sta_status'] ?? null;
+                $transferred_from = $stockTransferAdviceDetails['transferred_from'] ?? null;
+                $transferred_to = $stockTransferAdviceDetails['transferred_to']  ?? null;
+                $sta_type = $stockTransferAdviceDetails['sta_type']  ?? 'Transfer';
+                $remarks = $stockTransferAdviceDetails['remarks']  ?? 'Transfer';
+                
+                $completion_date = $systemModel->checkDate('empty', $stockTransferAdviceDetails['completion_date'], '', 'm/d/Y', '');
+
+                $productDetails1 = $productModel->getProduct($transferred_from);
+                $productName1 = $productDetails1['description'] ?? null;
+                $productSubategoryID1 = $productDetails1['product_subcategory_id'] ?? '';
+
+                $productSubcategoryDetails = $productSubcategoryModel->getProductSubcategory($productSubategoryID1);
+                $productSubcategoryCode = $productSubcategoryDetails['product_subcategory_code'] ?? null;
+
+                $stockNumber1 = str_replace($productSubcategoryCode, '', $productDetails1['stock_number'] ?? '');
+                $fullStockNumber1 = $productSubcategoryCode . $stockNumber1;
+
+                $productDetails2 = $productModel->getProduct($transferred_to);
+                $productName2 = $productDetails2['description'] ?? null;   
+                $productSubategoryID2 = $productDetails2['product_subcategory_id'] ?? '';
+
+                $productSubcategoryDetails = $productSubcategoryModel->getProductSubcategory($productSubategoryID2);
+                $productSubcategoryCode = $productSubcategoryDetails['product_subcategory_code'] ?? null;
+
+                $stockNumber2 = str_replace($productSubcategoryCode, '', $productDetails2['stock_number'] ?? '');
+                $fullStockNumber2 = $productSubcategoryCode . $stockNumber2;
+
+                $partDetails = $partsModel->getParts($part_id);
+                $description = $partDetails['description'];
+                $unitSale = $partDetails['unit_sale'] ?? null;
+                $bar_code = $partDetails['bar_code'];
+
+                $unitCode = $unitModel->getUnit($unitSale);
+                $short_name = $unitCode['short_name'] ?? null;            
+
+                $partsImage = $systemModel->checkImage($partDetails['part_image'], 'default');
+
+                $action = '';
+
+                if($part_from == 'From'){
+                    $transferred_from = $fullStockNumber1;
+                    $transferred_to = $fullStockNumber2;
+                }
+                else{
+                    $transferred_from = $fullStockNumber2; 
+                    $transferred_to = $fullStockNumber1; 
+                }
+
+                $response[] = [
+                    'TRANSFERRED_FROM' => $transferred_from,
+                    'TRANSFERRED_TO' => $transferred_to,
+                    'PART' => '<div class="d-flex align-items-center"><img src="'. $partsImage .'" alt="image" class="bg-light wid-50 rounded">
+                                    <div class="flex-grow-1 ms-3">
+                                        <h5 class="mb-1">'. $description .'</h5>
+                                        <p class="text-sm text-muted mb-0">'. $bar_code .'</p>
+                                    </div>
+                                </div>',
+                    'QUANTITY' => number_format($quantity, 2) . ' ' . $short_name,
+                    'REMARKS' => $remarks,
+                    'COMPLETION_DATE' => $completion_date,
+                ];
+            }
+
+            echo json_encode($response);
+        break;
         case 'part replacement table':
             $stock_transfer_advice_id = $_POST['stock_transfer_advice_id'];
 

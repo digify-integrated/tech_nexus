@@ -214,3 +214,38 @@ $status = $cifDetails['status'];
     </div>
   </div>
 </div>
+
+<div class="modal fade" id="upload-detailed-specs-modal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-md">
+    <div class="modal-content border-0 shadow">
+
+      <div class="modal-header border-bottom">
+        <h5 class="modal-title fw-bold mb-0">Upload Detailed Specs</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+
+      <div class="modal-body p-4">
+        <form id="detailed-specs-form" enctype="multipart/form-data">
+          <input type="hidden" id="specs_spaf_id" name="spaf_id" value="">
+
+          <div class="rounded-2 border p-3 mb-2">
+            <div class="row g-3">
+              <div class="col-md-12">
+                <label for="detailed_specs" class="form-label fw-medium">Detailed Specs</label>
+                <input type="file" class="form-control form-control-sm" id="detailed_specs" name="detailed_specs">
+              </div>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <div class="modal-footer border-top">
+        <button type="button" class="btn btn-outline-secondary px-4" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" form="detailed-specs-form" id="submit-detailed-specs" class="btn btn-primary px-4">
+          Save
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>

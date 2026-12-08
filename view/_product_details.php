@@ -766,6 +766,7 @@ if($addProductExpense['total'] > 0){
                   <option value="Engine Number">Engine Number</option>
                   <option value="Plate Number">Plate Number</option>
                   <option value="Delivery Receipt">Delivery Receipt</option>
+                  <option value="Stencil">Stencil</option>
                 </select>
               </div>
               <div class="col-lg-12 mt-3 mt-lg-0">

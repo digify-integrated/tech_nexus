@@ -52,6 +52,9 @@
         $request_by = $partTransactionDetails['request_by'] ?? '';
         $customer_ref_id = $partTransactionDetails['customer_ref_id'] ?? '';
         $part_transaction_status = $partTransactionDetails['part_transaction_status'] ?? '';
+        $issuance_date = $partTransactionDetails['issuance_date'] ?? null;
+        $formatted_issuance_date = $issuance_date ? strtoupper(date('F d, Y', strtotime($issuance_date))) : '';
+        $print_date = strtoupper(date('F d, Y')); // Current date
 
         $productDetails = $productModel->getProduct($customer_id);
         $productSubategoryID = $productDetails['product_subcategory_id'] ?? '';
@@ -76,7 +79,7 @@
         $user = $userModel->getUserByID($user_id);
         $fileAs = $user['file_as'] ?? null;        
 
-        if($customer_type == 'Customer'){
+        if($customer_type == 'Miscellaneous'){
             $title = $customerName;
         }
         else if($customer_type == 'Internal'){
@@ -164,35 +167,48 @@
     $pdf->Cell(45, 8, 'ISSUANCE SLIP', 0, 0, 'L');
     $pdf->Cell(80, 8, '', 0, 0, 'L');
     $pdf->SetTextColor(255, 0, 0);
-    $pdf->Cell(20, 8, 'No. ' . $slip_reference_no, 0, 0, 'L');
+    $pdf->Cell(20, 8, 'No. ' . $issuance_no, 0, 0, 'L');
     $pdf->SetTextColor(0, 0, 0);
     $pdf->Ln(15);
 
-    if($customer_type == 'Customer' || $customer_type == 'Miscellaneous'){
-        $pdf->SetFont('times', '', 10);
+    
+    // Set font globally for this section
+    $pdf->SetFont('times', '', 10);
+
+    if (in_array($customer_type, ['Customer', 'Miscellaneous', 'Department'])) {
+        // Row 1: Client Name & Issue Date
         $pdf->Cell(30, 8, 'CLIENT NAME:', 0, 0, 'L');
         $pdf->Cell(80, 8, $title, 'B', 0, 'L');
         $pdf->Cell(8, 8, '', 0, 0, 'L');
-        $pdf->Cell(10, 8, 'DATE:', 0, 0, 'L');
-        $pdf->Cell(8, 8, '', 0, 0, 'L');
-        $pdf->Cell(40, 8, strtoupper(date('F d, Y')), 'B', 0, 'C');
-        $pdf->Ln(15);
-    }
-    else{
-        $pdf->SetFont('times', '', 10);
-        $pdf->Cell(45, 8, '', 0, 0, 'L');
-        $pdf->Cell(80, 8, '', 0, 0, 'L');
-        $pdf->Cell(10, 8, 'DATE:', 0, 0, 'L');
-        $pdf->Cell(8, 8, '', 0, 0, 'L');
-        $pdf->Cell(40, 8, strtoupper(date('F d, Y')), 'B', 0, 'C');
+        $pdf->Cell(25, 8, 'ISSUE DATE:', 0, 0, 'L');
+        $pdf->Cell(43, 8, $formatted_issuance_date, 'B', 0, 'C');
         $pdf->Ln(10);
-        $pdf->SetFont('times', '', 10);
+        
+        // Row 2: Print Date
+        $pdf->Cell(30, 8, '', 0, 0, 'L');
+        $pdf->Cell(80, 8, '', 0, 0, 'L');
+        $pdf->Cell(8, 8, '', 0, 0, 'L');
+        $pdf->Cell(25, 8, 'PRINT DATE:', 0, 0, 'L');
+        $pdf->Cell(43, 8, $print_date, 'B', 0, 'C');
+        $pdf->Ln(15);
+    } else {
+        // Row 1: Issue Date & Print Date
+        $pdf->Cell(30, 8, 'ISSUE DATE:', 0, 0, 'L');
+        $pdf->Cell(40, 8, $formatted_issuance_date, 'B', 0, 'C');
+        $pdf->Cell(15, 8, '', 0, 0, 'L');
+        $pdf->Cell(25, 8, 'PRINT DATE:', 0, 0, 'L');
+        $pdf->Cell(40, 8, $print_date, 'B', 0, 'C');
+        $pdf->Ln(10);
+
+        // Row 2: Client Name & OS No
         $pdf->Cell(30, 8, 'CLIENT NAME:', 0, 0, 'L');
         $pdf->Cell(90, 8, $title, 'B', 0, 'L');
-        $pdf->Cell(5, 8,'', 0, 0, 'L');
+        $pdf->Cell(5, 8, '', 0, 0, 'L');
         $pdf->Cell(18, 8, 'OS NO:', 0, 0, 'L');
         $pdf->Cell(40, 8, '', 'B', 0, 'C');
         $pdf->Ln(10);
+
+        // Row 3: Unit No & AJO No
         $pdf->Cell(30, 8, 'UNIT NO.:', 0, 0, 'L');
         $pdf->Cell(90, 8, $unitNo, 'B', 0, 'L');
         $pdf->Cell(5, 8, '', 0, 0, 'L');
@@ -210,7 +226,6 @@
     ob_end_flush();
 
     function generatePrint($part_transaction_id, $customer_type){
-        
         require_once 'model/database-model.php';
         require_once 'model/pdc-management-model.php';
         require_once 'model/system-model.php';

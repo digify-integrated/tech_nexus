@@ -278,8 +278,8 @@ if ($resolvedTruckImage) {
 
 // Unit Price Column Text
 $pdf->SetXY(15 + $colClassWidth + $colDescWidth + 2, $rowStartY + 2);
-$pdf->SetFont('helvetica', '', 8);
-$pdf->MultiCell($colPriceWidth - 4, $rowHeight - 9, $unitPriceVal, 0, 'L', false, 0, '', '', true, 0, false, true, 0, 'T');
+$pdf->SetFont('helvetica', '', 9);
+$pdf->MultiCell($colPriceWidth - 4, $rowHeight - 9, $unitPriceVal, 0, 'C', false, 0, '', '', true, 0, false, true, 0, 'T');
 
 // Move cursor past the item row block
 $pdf->SetY($rowStartY + $rowHeight);
@@ -300,14 +300,14 @@ $totalVal         = is_numeric($rawTotal) ? number_format((float)$rawTotal, 2) :
 // 1. Dealer's Discount Row
 $pdf->SetFont('helvetica', 'B', 8.5);
 $pdf->Cell($mergedLabelWidth, $summaryRowHeight, "DEALER'S DISCOUNT:", 1, 0, 'R');
-$pdf->SetFont('helvetica', '', 8.5);
-$pdf->Cell($colPriceWidth, $summaryRowHeight, $discountVal, 1, 1, 'R');
+$pdf->SetFont('helvetica', '', 9);
+$pdf->Cell($colPriceWidth, $summaryRowHeight, $discountVal, 1, 1, 'C');
 
 // 2. Total Row
 $pdf->SetFont('helvetica', 'B', 8.5);
 $pdf->Cell($mergedLabelWidth, $summaryRowHeight, 'TOTAL:', 1, 0, 'R');
-$pdf->SetFont('helvetica', 'B', 8.5);
-$pdf->Cell($colPriceWidth, $summaryRowHeight, $totalVal, 1, 1, 'R');
+$pdf->SetFont('helvetica', 'B', 9);
+$pdf->Cell($colPriceWidth, $summaryRowHeight, $totalVal, 1, 1, 'C');
 
 $pdf->Ln(4);
 

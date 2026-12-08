@@ -238,6 +238,14 @@ class PartsReturnModel {
         return $stmt->fetch(PDO::FETCH_ASSOC);
     }
 
+    public function getPartsReturnCartTotalStock($p_part_return_id, $p_type) {
+        $stmt = $this->db->getConnection()->prepare('CALL getPartsReturnCartTotalStock(:p_part_return_id, :p_type)');
+        $stmt->bindValue(':p_part_return_id', $p_part_return_id, PDO::PARAM_INT);
+        $stmt->bindValue(':p_type', $p_type, PDO::PARAM_STR);
+        $stmt->execute();
+        return $stmt->fetch(PDO::FETCH_ASSOC);
+    }
+
     public function getPartsReturnCartStockTotal($p_part_return_id, $p_type) {
         $stmt = $this->db->getConnection()->prepare('CALL getPartsReturnCartStockTotal(:p_part_return_id, :p_type)');
         $stmt->bindValue(':p_part_return_id', $p_part_return_id, PDO::PARAM_INT);

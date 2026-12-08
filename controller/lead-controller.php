@@ -11,11 +11,13 @@ class LeadController {
     private $userModel;
     private $uploadSettingModel;
     private $fileExtensionModel;
+    private $emailSettingModel;
+    private $notificationSettingModel;
     private $systemSettingModel;
     private $securityModel;
     private $systemModel;
 
-    public function __construct(LeadModel $leadModel, LeadStatusModel $leadStatusModel, EmployeeModel $employeeModel, ProductModel $productModel, ProductSubcategoryModel $productSubcategoryModel, CompanyModel $companyModel, UserModel $userModel, UploadSettingModel $uploadSettingModel, FileExtensionModel $fileExtensionModel, SystemSettingModel $systemSettingModel, SecurityModel $securityModel, SystemModel $systemModel) {
+    public function __construct(LeadModel $leadModel, LeadStatusModel $leadStatusModel, EmployeeModel $employeeModel, ProductModel $productModel, ProductSubcategoryModel $productSubcategoryModel, CompanyModel $companyModel, UserModel $userModel, UploadSettingModel $uploadSettingModel, FileExtensionModel $fileExtensionModel, EmailSettingModel $emailSettingModel, NotificationSettingModel $notificationSettingModel, SystemSettingModel $systemSettingModel, SecurityModel $securityModel, SystemModel $systemModel) {
         $this->leadModel = $leadModel;
         $this->leadStatusModel = $leadStatusModel;
         $this->employeeModel = $employeeModel;
@@ -26,6 +28,8 @@ class LeadController {
         $this->securityModel = $securityModel;
         $this->uploadSettingModel = $uploadSettingModel;
         $this->fileExtensionModel = $fileExtensionModel;
+        $this->emailSettingModel = $emailSettingModel;
+        $this->notificationSettingModel = $notificationSettingModel;
         $this->systemSettingModel = $systemSettingModel;
         $this->systemModel = $systemModel;
     }
@@ -657,6 +661,115 @@ class LeadController {
         ]);
     }
 
+    public function uploadDetailedSpecs() {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            return;
+        }
+
+        header('Content-Type: application/json');
+
+        $userID = $_SESSION['user_id'] ?? null;
+        $spafID = isset($_POST['spaf_id']) ? filter_var($_POST['spaf_id'], FILTER_VALIDATE_INT) : 0;
+
+        if (!$userID) {
+            echo json_encode(['success' => false, 'message' => 'Session expired. Please log in again.']);
+            exit;
+        }
+
+        $user = $this->userModel->getUserByID($userID);
+        if (!$user || !$user['is_active']) {
+            echo json_encode(['success' => false, 'isInactive' => true, 'message' => 'Your account is inactive.']);
+            exit;
+        }
+
+        if (!$spafID) {
+            echo json_encode(['success' => false, 'message' => 'Invalid SPAF reference.']);
+            exit;
+        }
+
+        if (!isset($_FILES['detailed_specs']) || empty($_FILES['detailed_specs']['tmp_name'])) {
+            echo json_encode(['success' => false, 'message' => 'Please choose the detailed specs file.']);
+            exit;
+        }
+
+        $fileName = $_FILES['detailed_specs']['name'];
+        $fileSize = $_FILES['detailed_specs']['size'];
+        $fileError = $_FILES['detailed_specs']['error'];
+        $fileTempName = $_FILES['detailed_specs']['tmp_name'];
+
+        if ($fileError !== UPLOAD_ERR_OK) {
+            echo json_encode(['success' => false, 'message' => 'An error occurred while uploading the file.']);
+            exit;
+        }
+
+        $fileParts = explode('.', $fileName);
+        $actualFileExtension = strtolower(end($fileParts));
+
+        // Replace `6` with the upload_setting_id configured for detailed specs if different
+        $uploadSettingID = 6;
+        $uploadSetting = $this->uploadSettingModel->getUploadSetting($uploadSettingID);
+        $maxFileSize = (float) ($uploadSetting['max_file_size'] ?? 10);
+
+        $uploadSettingFileExtensions = $this->uploadSettingModel->getUploadSettingFileExtension($uploadSettingID);
+        $allowedFileExtensions = [];
+
+        foreach ($uploadSettingFileExtensions as $row) {
+            $fileExtensionID = $row['file_extension_id'];
+            $fileExtensionDetails = $this->fileExtensionModel->getFileExtension($fileExtensionID);
+            if (!empty($fileExtensionDetails['file_extension_name'])) {
+                $allowedFileExtensions[] = strtolower($fileExtensionDetails['file_extension_name']);
+            }
+        }
+
+        if (!empty($allowedFileExtensions) && !in_array($actualFileExtension, $allowedFileExtensions, true)) {
+            echo json_encode(['success' => false, 'message' => 'The file uploaded is not supported.']);
+            exit;
+        }
+
+        if ($fileSize > ($maxFileSize * 1048576)) {
+            echo json_encode(['success' => false, 'message' => 'The file exceeds the maximum allowed size of ' . $maxFileSize . ' Mb.']);
+            exit;
+        }
+
+        // Adjust path constants/folders to match your SPAF/lead upload directory structure
+        $generatedName = $this->securityModel->generateFileName();
+        $newFileName = $generatedName . '.' . $actualFileExtension;
+
+        $relativeDir = DEFAULT_PRODUCT_RELATIVE_PATH_FILE . 'spaf_detailed_specs/';
+        $fullDir = rtrim($_SERVER['DOCUMENT_ROOT'], '/\\') . '/' . ltrim(DEFAULT_PRODUCT_FULL_PATH_FILE . 'spaf_detailed_specs/', '/\\');
+        $fileDestination = $fullDir . $newFileName;
+        $filePath = $relativeDir . $newFileName;
+
+        $directoryChecker = $this->securityModel->directoryChecker('.' . $relativeDir);
+        if (!$directoryChecker) {
+            echo json_encode(['success' => false, 'message' => 'Unable to access or create the upload directory.']);
+            exit;
+        }
+
+        if (!move_uploaded_file($fileTempName, $fileDestination)) {
+            echo json_encode(['success' => false, 'message' => 'There was an error uploading your file.']);
+            exit;
+        }
+
+        // TODO: Replace with your actual model method that saves `detailed_specs = $filePath` for `$spafID`
+        $updated = $this->leadModel->updateSpafDetailedSpecs($spafID, $filePath, $userID);
+
+        if (!$updated) {
+            if (file_exists($fileDestination)) {
+                @unlink($fileDestination);
+            }
+            echo json_encode(['success' => false, 'message' => 'Failed to save detailed specs to the SPAF record.']);
+            exit;
+        }
+
+        echo json_encode([
+            'success' => true,
+            'filePath' => $filePath,
+            'message' => 'Detailed specs uploaded successfully.'
+        ]);
+        exit;
+    }
+
     public function saveSupplierQuotations() {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             return;
@@ -673,6 +786,7 @@ class LeadController {
 
         foreach ($supplierData as $cif_supplier_id => $data) {
             $quoted_amount = $data['quoted_amount'] ?? '';
+            $dnp_amount = $data['dnp_amount'] ?? '';
             $remarks = $data['remarks'] ?? '';
             $deleteFile = isset($data['delete_file']) && $data['delete_file'] == '1';
 
@@ -720,7 +834,7 @@ class LeadController {
             }
 
             // Update database record for this supplier mapping
-            $this->leadModel->updateCifSupplierQuotation($cif_supplier_id, $filePath, $quoted_amount, $remarks, $userID);
+            $this->leadModel->updateCifSupplierQuotation($cif_supplier_id, $filePath, $quoted_amount, $dnp_amount, $remarks, $userID);
         }
 
         echo json_encode([
@@ -756,7 +870,7 @@ class LeadController {
         $cif_id = $_POST['cif_id'] ?? null;
         $supplier_id = $_POST['supplier_id'] ?? null;
 
-        $checkCIFSupplierExist = $this->leadModel->checkCIFSupplierExist($cif_id, $supplier_id);
+        /*$checkCIFSupplierExist = $this->leadModel->checkCIFSupplierExist($cif_id, $supplier_id);
         $total = $checkCIFSupplierExist['total'] ?? 0;
     
         if ($total == 0) {
@@ -764,11 +878,12 @@ class LeadController {
 
             echo json_encode(['success' => true]);
             exit;
-        }       
-       
-        echo json_encode([
-            'success' => true
-        ]);
+        }*/
+
+        $this->leadModel->insertCIFSupplier($cif_id, $supplier_id, $userID);
+
+        echo json_encode(['success' => true]);
+        exit;
     }
 
     public function saveQuotation() {
@@ -786,6 +901,26 @@ class LeadController {
         $quantity = $_POST['quantity'] ?? 0;
         $discount = $_POST['discount'] ?? 0;
         $inclusions = $_POST['inclusions'] ?? '';
+
+        $payment_type = $_POST['payment_type'] ?? 'Cash';
+        $financing_rate_type = $_POST['financing_rate_type'] ?? null;
+        $interest_rate_annual = $_POST['interest_rate_annual'] ?? 0;
+        $down_payment_type = $_POST['down_payment_type'] ?? 'Percentage';
+        $down_payment_value = $_POST['down_payment_value'] ?? 0;
+        $installment_term_months = $_POST['installment_term_months'] ?? null;
+        $down_payment_amount = $_POST['down_payment_amount'] ?? 0;
+        $financed_amount = $_POST['financed_amount'] ?? 0;
+        $total_interest = $_POST['total_interest'] ?? 0;
+        $total_installment_amount = $_POST['total_installment_amount'] ?? 0;
+        $total_amount_payable = $_POST['total_amount_payable'] ?? 0;
+
+        if ($financing_rate_type === 'BDO') {
+            $monthly_amortization = $_POST['manual_monthly_amortization'] ?? 0;
+        }
+        else{
+            $monthly_amortization = $_POST['monthly_amortization'] ?? 0;
+        }
+
         $delivery_address = $_POST['delivery_address'] ?? '';
         $delivery_instructions = $_POST['delivery_instructions'] ?? '';
         $delivery_conditions = $_POST['delivery_conditions'] ?? '';
@@ -887,7 +1022,15 @@ class LeadController {
 
         if ($total > 0) {
             // UPDATE Existing Quotation
-            $this->leadModel->updateQuotation($quotation_id, $company_id, $price, $quantity, $discount, $inclusions, $delivery_address, $delivery_instructions, $delivery_conditions, $remarks, $expiration_date, $pre_approve, $userID);
+            $this->leadModel->updateQuotation(
+                $quotation_id, $company_id, $price, $quantity, $discount, $inclusions, 
+                $delivery_address, $delivery_instructions, $delivery_conditions, $remarks, 
+                $expiration_date, $pre_approve, $userID,
+                $payment_type, $financing_rate_type, $interest_rate_annual, 
+                $down_payment_type, $down_payment_value, $installment_term_months, 
+                $down_payment_amount, $financed_amount, $monthly_amortization, 
+                $total_interest, $total_installment_amount, $total_amount_payable
+            );
 
             // Handle Quotation Image Update
             if ($filePath) {
@@ -919,21 +1062,14 @@ class LeadController {
         } else {
             // INSERT New Quotation
             $quotation_id = $this->leadModel->insertQuotation(
-                $lead_id,
-                $leads_product_inquiry_id,
-                $spaf_id,
-                $company_id,
-                $price,
-                $quantity,
-                $discount,
-                $inclusions,
-                $delivery_address,
-                $delivery_instructions,
-                $delivery_conditions,
-                $remarks,
-                $expiration_date,
-                $pre_approve,
-                $userID
+                $lead_id, $leads_product_inquiry_id, $spaf_id, $company_id, 
+                $price, $quantity, $discount, $inclusions, $delivery_address, 
+                $delivery_instructions, $delivery_conditions, $remarks, 
+                $expiration_date, $pre_approve, $userID,
+                $payment_type, $financing_rate_type, $interest_rate_annual, 
+                $down_payment_type, $down_payment_value, $installment_term_months, 
+                $down_payment_amount, $financed_amount, $monthly_amortization, 
+                $total_interest, $total_installment_amount, $total_amount_payable
             );
 
             $newDirectory = DEFAULT_PRODUCT_RELATIVE_PATH_FILE . 'quotation/' . $quotation_id . '/';
@@ -1103,6 +1239,19 @@ class LeadController {
                 'delivery_conditions' => $quotationDetails['delivery_conditions'],
                 'remarks' => $quotationDetails['remarks'],
                 'expiration_date' =>  $this->systemModel->checkDate('empty', $quotationDetails['expiration_date'], '', 'm/d/Y', ''),
+
+                'payment_type' => $quotationDetails['payment_type'],
+                'financing_rate_type' => $quotationDetails['financing_rate_type'],
+                'interest_rate_annual' => $quotationDetails['interest_rate_annual'],
+                'down_payment_type' => $quotationDetails['down_payment_type'],
+                'down_payment_value' => $quotationDetails['down_payment_value'],
+                'installment_term_months' => $quotationDetails['installment_term_months'],
+                'down_payment_amount' => $quotationDetails['down_payment_amount'],
+                'financed_amount' => $quotationDetails['financed_amount'],
+                'monthly_amortization' => $quotationDetails['monthly_amortization'],
+                'total_interest' => $quotationDetails['total_interest'],
+                'total_installment_amount' => $quotationDetails['total_installment_amount'],
+                'total_amount_payable' => $quotationDetails['total_amount_payable']
             ]);
             exit;
         }
@@ -1179,7 +1328,8 @@ class LeadController {
 
             echo json_encode([
                 'success' => true,
-                'quoted_amount' => $supplierDetails['quoted_amount'] ?? 0
+                'quoted_amount' => $supplierDetails['quoted_amount'] ?? 0,
+                'dnp_amount' => $supplierDetails['dnp_amount'] ?? 0
             ]);
             exit;
         }
@@ -1527,6 +1677,27 @@ class LeadController {
         }
 
         $this->leadModel->completeSpaf($spaf_id, $userID);
+
+        $spafDetails = $this->leadModel->getSpaf($spaf_id);
+        $cif_id = $spafDetails['cif_id'] ?? null;
+        $spaf_reference_no = $spafDetails['spaf_reference_no'] ?? null;
+
+        $cifDetails = $this->leadModel->getCIF($cif_id);
+        $lead_id = $cifDetails['lead_id'] ?? null;
+        $leads_product_inquiry_id = $cifDetails['leads_product_inquiry_id'] ?? null;
+
+        $file_as = $this->leadModel->getLead($lead_id)['file_as'] ?? null;
+
+        $leadInquiryDetails = $this->leadModel->getLeadInquiryDetails($leads_product_inquiry_id);
+        $product_id = $leadInquiryDetails['product_id'] ?? null;
+        $unit_description = $leadInquiryDetails['unit_description'] ?? null;
+
+        $productDetails = $this->productModel->getProduct($product_id);
+        $stock_number = !empty($productDetails['stock_number'] ?? '') ? $productDetails['stock_number'] . ' - ' : '';
+
+        $product =  $stock_number . ' ' . $unit_description;
+
+        $this->sendSPAFComplete($file_as, $product, $spaf_reference_no);
             
         echo json_encode(['success' => true]);
         exit;
@@ -1556,6 +1727,23 @@ class LeadController {
         }
     
         $this->leadModel->onProcessCIF($cif_id, $userID);
+
+        $cifDetails = $this->leadModel->getCIF($cif_id);
+        $lead_id = $cifDetails['lead_id'] ?? null;
+        $leads_product_inquiry_id = $cifDetails['leads_product_inquiry_id'] ?? null;
+
+        $file_as = $this->leadModel->getLead($lead_id)['file_as'] ?? null;
+
+        $leadInquiryDetails = $this->leadModel->getLeadInquiryDetails($leads_product_inquiry_id);
+        $product_id = $leadInquiryDetails['product_id'] ?? null;
+        $unit_description = $leadInquiryDetails['unit_description'] ?? null;
+
+        $productDetails = $this->productModel->getProduct($product_id);
+        $stock_number = !empty($productDetails['stock_number'] ?? '') ? $productDetails['stock_number'] . ' - ' : '';
+
+        $product =  $stock_number . ' ' . $unit_description;
+
+        $this->sendCIFOnprocess($file_as, $product);
             
         echo json_encode(['success' => true]);
         exit;
@@ -1576,7 +1764,7 @@ class LeadController {
             exit;
         }
     
-        $this->leadModel->forApprovalCIF($spaf_id, $userID);
+        $this->leadModel->forApprovalSPAF($spaf_id, $userID);
             
         echo json_encode(['success' => true]);
         exit;
@@ -1779,6 +1967,88 @@ class LeadController {
         ]);
         exit;
     }
+
+    public function sendCIFOnprocess($client_name, $product) {
+        $emailSetting = $this->emailSettingModel->getEmailSetting(1);
+        $mailFromName = $emailSetting['mail_from_name'] ?? null;
+        $mailFromEmail = $emailSetting['mail_from_email'] ?? null;
+
+        $notificationSettingDetails = $this->notificationSettingModel->getNotificationSetting(25);
+        $emailSubject = $notificationSettingDetails['email_notification_subject'] ?? null;
+        $emailBody = $notificationSettingDetails['email_notification_body'] ?? null;
+        $emailBody = str_replace('{CLIENT_NAME}', $client_name, $emailBody);
+        $emailBody = str_replace('{PRODUCT}', $product, $emailBody);
+
+        $message = file_get_contents('../email-template/default-email.html');
+        $message = str_replace('{EMAIL_SUBJECT}', $emailSubject, $message);
+        $message = str_replace('{EMAIL_CONTENT}', $emailBody, $message);
+    
+        $mailer = new PHPMailer\PHPMailer\PHPMailer();
+        $this->configureSMTP($mailer);
+        
+        $mailer->setFrom($mailFromEmail, $mailFromName);
+        $mailer->addAddress('v.reyes@christianmotors.ph');
+        $mailer->Subject = $emailSubject;
+        $mailer->Body = $message;
+    
+        if ($mailer->send()) {
+            return true;
+        }
+        else {
+            return 'Failed to send initial approval email. Error: ' . $mailer->ErrorInfo;
+        }
+    }
+
+    public function sendSPAFComplete($client_name, $product, $spaf_reference_no) {
+        $emailSetting = $this->emailSettingModel->getEmailSetting(1);
+        $mailFromName = $emailSetting['mail_from_name'] ?? null;
+        $mailFromEmail = $emailSetting['mail_from_email'] ?? null;
+
+        $notificationSettingDetails = $this->notificationSettingModel->getNotificationSetting(26);
+        $emailSubject = $notificationSettingDetails['email_notification_subject'] ?? null;
+        $emailBody = $notificationSettingDetails['email_notification_body'] ?? null;
+        $emailBody = str_replace('{CLIENT_NAME}', $client_name, $emailBody);
+        $emailBody = str_replace('{PRODUCT}', $product, $emailBody);
+        $emailBody = str_replace('{SPAF_NO}', $spaf_reference_no, $emailBody);
+
+        $message = file_get_contents('../email-template/default-email.html');
+        $message = str_replace('{EMAIL_SUBJECT}', $emailSubject, $message);
+        $message = str_replace('{EMAIL_CONTENT}', $emailBody, $message);
+    
+        $mailer = new PHPMailer\PHPMailer\PHPMailer();
+        $this->configureSMTP($mailer);
+        
+        $mailer->setFrom($mailFromEmail, $mailFromName);
+        $mailer->addAddress('i.bernabe@christianmotors.ph');
+        $mailer->Subject = $emailSubject;
+        $mailer->Body = $message;
+    
+        if ($mailer->send()) {
+            return true;
+        }
+        else {
+            return 'Failed to send initial approval email. Error: ' . $mailer->ErrorInfo;
+        }
+    }
+
+    private function configureSMTP($mailer, $isHTML = true) {
+        $emailSetting = $this->emailSettingModel->getEmailSetting(1);
+        $mailHost = $emailSetting['mail_host'] ?? MAIL_HOST;
+        $smtpAuth = empty($emailSetting['smtp_auth']) ? false : true;
+        $mailUsername = $emailSetting['mail_username'] ?? MAIL_USERNAME;
+        $mailPassword = !empty($password) ? $this->securityModel->decryptData($emailSetting['mail_password']) : MAIL_PASSWORD;
+        $mailEncryption = $emailSetting['mail_encryption'] ?? MAIL_SMTP_SECURE;
+        $port = $emailSetting['port'] ?? MAIL_PORT;
+        
+        $mailer->isSMTP();
+        $mailer->isHTML(true);
+        $mailer->Host = $mailHost;
+        $mailer->SMTPAuth = $smtpAuth;
+        $mailer->Username = $mailUsername;
+        $mailer->Password = $mailPassword;
+        $mailer->SMTPSecure = $mailEncryption;
+        $mailer->Port = $port;
+    }
 }
 
 /* -----------------------------------------------
@@ -1797,6 +2067,8 @@ require_once '../model/product-subcategory-model.php';
 require_once '../model/system-setting-model.php';
 require_once '../model/security-model.php';
 require_once '../model/company-model.php';
+require_once '../model/email-setting-model.php';
+require_once '../model/notification-setting-model.php';
 require_once '../model/system-model.php';
 
 $controller = new LeadController(
@@ -1809,6 +2081,8 @@ $controller = new LeadController(
     new UserModel(new DatabaseModel, new SystemModel), 
     new UploadSettingModel(new DatabaseModel), 
     new FileExtensionModel(new DatabaseModel),
+    new EmailSettingModel(new DatabaseModel),
+    new NotificationSettingModel(new DatabaseModel),
     new SystemSettingModel(new DatabaseModel),
     new SecurityModel(),
     new SystemModel()

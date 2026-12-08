@@ -753,17 +753,24 @@ function loadSupplierQuotationForm() {
                                         ${fileSection}
                                     </div>
                                     <!-- Quotation File Section -->
-                                    <div class="col-md-6">
+                                    <div class="col-md-4">
                                         <label class="form-label small fw-bold text-muted uppercase">Supplier Quotation</label>
                                         <input type="file" class="form-control form-control-sm" name="suppliers[${sup.cif_supplier_id}][quotation_file]" ${disabled}>
                                     </div>
 
                                     <!-- Quoted Amount Section -->
-                                    <div class="col-md-6">
+                                    <div class="col-md-4">
                                         <label class="form-label small fw-bold text-muted uppercase">Quoted Amount</label>
                                         <div class="input-group input-group-sm">
                                             <span class="input-group-text">₱</span>
                                             <input type="number" class="form-control" name="suppliers[${sup.cif_supplier_id}][quoted_amount]" min="0" step="0.01" value="${sup.quoted_amount || '0'}" ${disabled}>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label small fw-bold text-muted uppercase">DNP Amount</label>
+                                        <div class="input-group input-group-sm">
+                                            <span class="input-group-text">₱</span>
+                                            <input type="number" class="form-control" name="suppliers[${sup.cif_supplier_id}][dnp_amount]" min="0" step="0.01" value="${sup.dnp_amount || '0'}" ${disabled}>
                                         </div>
                                     </div>
 

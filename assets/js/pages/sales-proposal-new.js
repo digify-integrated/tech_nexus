@@ -639,6 +639,9 @@ function addSalesProposalForm(){
                             setNotification('User Inactive', response.message, 'danger');
                             window.location = 'logout.php?logout';
                         }
+                        else if (response.withApplication) {
+                            showNotification('Transaction Error', 'The product selected already linked to another sales proposal', 'danger');
+                        }
                         else {
                             showNotification('Transaction Error', response.message, 'danger');
                         }

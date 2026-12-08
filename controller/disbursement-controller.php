@@ -1352,7 +1352,6 @@ class DisbursementController {
                 $this->systemSettingModel->updateSystemSettingValue(29, $transaction_number, $userID);
             }
             else{
-                
                 if($transaction_type === 'Disbursement'){
                     $this->systemSettingModel->updateSystemSettingValue(19, $transaction_number, $userID);
                 }

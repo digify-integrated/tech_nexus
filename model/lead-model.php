@@ -226,60 +226,33 @@ class LeadModel {
     }
 
     public function insertQuotation(
-        $lead_id,
-        $leads_product_inquiry_id,
-        $spaf_id,
-        $company_id,
-        $price,
-        $quantity,
-        $discount,
-        $inclusions,
-        $delivery_address,
-        $delivery_instructions,
-        $delivery_conditions,
-        $remarks,
-        $expiration_date,
-        $pre_approve,
-        $lastLogBy
+        $lead_id, $leads_product_inquiry_id, $spaf_id, $company_id, $price, $quantity, 
+        $discount, $inclusions, $delivery_address, $delivery_instructions, $delivery_conditions, 
+        $remarks, $expiration_date, $pre_approve, $lastLogBy,
+        $payment_type, $financing_rate_type, $interest_rate_annual, $down_payment_type, 
+        $down_payment_value, $installment_term_months, $down_payment_amount, $financed_amount, 
+        $monthly_amortization, $total_interest, $total_installment_amount, $total_amount_payable
     ) {
-
         $stmt = $this->db->getConnection()->prepare('
             INSERT INTO quotations (
-                lead_id,
-                leads_product_inquiry_id,
-                spaf_id,
-                company_id,
-                price,
-                quantity,
-                discount,
-                inclusions,
-                delivery_address,
-                delivery_instructions,
-                delivery_conditions,
-                remarks,
-                expiration_date,
-                pre_approve,
-                last_log_by
+                lead_id, leads_product_inquiry_id, spaf_id, company_id, price, quantity, 
+                discount, inclusions, delivery_address, delivery_instructions, delivery_conditions, 
+                remarks, expiration_date, pre_approve, last_log_by,
+                payment_type, financing_rate_type, interest_rate_annual, down_payment_type, 
+                down_payment_value, installment_term_months, down_payment_amount, financed_amount, 
+                monthly_amortization, total_interest, total_installment_amount, total_amount_payable
             )
             VALUES (
-                :lead_id,
-                :leads_product_inquiry_id,
-                :company_id,
-                :spaf_id,
-                :price,
-                :quantity,
-                :discount,
-                :inclusions,
-                :delivery_address,
-                :delivery_instructions,
-                :delivery_conditions,
-                :remarks,
-                :expiration_date,
-                :pre_approve,
-                :last_log_by
+                :lead_id, :leads_product_inquiry_id, :spaf_id, :company_id, :price, :quantity, 
+                :discount, :inclusions, :delivery_address, :delivery_instructions, :delivery_conditions, 
+                :remarks, :expiration_date, :pre_approve, :last_log_by,
+                :payment_type, :financing_rate_type, :interest_rate_annual, :down_payment_type, 
+                :down_payment_value, :installment_term_months, :down_payment_amount, :financed_amount, 
+                :monthly_amortization, :total_interest, :total_installment_amount, :total_amount_payable
             )
         ');
 
+        // Bind existing parameters...
         $stmt->bindValue(':lead_id', $lead_id, PDO::PARAM_INT);
         $stmt->bindValue(':leads_product_inquiry_id', $leads_product_inquiry_id, PDO::PARAM_INT);
         $stmt->bindValue(':company_id', $company_id, PDO::PARAM_STR);
@@ -296,10 +269,93 @@ class LeadModel {
         $stmt->bindValue(':pre_approve', $pre_approve, PDO::PARAM_STR);
         $stmt->bindValue(':last_log_by', $lastLogBy, PDO::PARAM_INT);
 
-        $stmt->execute();
+        // Bind new financing parameters
+        $stmt->bindValue(':payment_type', $payment_type, PDO::PARAM_STR);
+        $stmt->bindValue(':financing_rate_type', $financing_rate_type, PDO::PARAM_STR);
+        $stmt->bindValue(':interest_rate_annual', $interest_rate_annual, PDO::PARAM_STR);
+        $stmt->bindValue(':down_payment_type', $down_payment_type, PDO::PARAM_STR);
+        $stmt->bindValue(':down_payment_value', $down_payment_value, PDO::PARAM_STR);
+        $stmt->bindValue(':installment_term_months', $installment_term_months, PDO::PARAM_INT);
+        $stmt->bindValue(':down_payment_amount', $down_payment_amount, PDO::PARAM_STR);
+        $stmt->bindValue(':financed_amount', $financed_amount, PDO::PARAM_STR);
+        $stmt->bindValue(':monthly_amortization', $monthly_amortization, PDO::PARAM_STR);
+        $stmt->bindValue(':total_interest', $total_interest, PDO::PARAM_STR);
+        $stmt->bindValue(':total_installment_amount', $total_installment_amount, PDO::PARAM_STR);
+        $stmt->bindValue(':total_amount_payable', $total_amount_payable, PDO::PARAM_STR);
 
+        $stmt->execute();
         return $this->db->getConnection()->lastInsertId();
     }
+
+    public function updateQuotation(
+        $quotation_id, $company_id, $price, $quantity, $discount, $inclusions, 
+        $delivery_address, $delivery_instructions, $delivery_conditions, $remarks, 
+        $expiration_date, $pre_approve, $lastLogBy,
+        $payment_type, $financing_rate_type, $interest_rate_annual, $down_payment_type, 
+        $down_payment_value, $installment_term_months, $down_payment_amount, $financed_amount, 
+        $monthly_amortization, $total_interest, $total_installment_amount, $total_amount_payable
+) {
+    $stmt = $this->db->getConnection()->prepare('
+        UPDATE quotations
+        SET
+            company_id = :company_id,
+            inclusions = :inclusions,
+            price = :price,
+            quantity = :quantity,
+            discount = :discount,
+            delivery_address = :delivery_address,
+            delivery_instructions = :delivery_instructions,
+            delivery_conditions = :delivery_conditions,
+            remarks = :remarks,
+            expiration_date = :expiration_date,
+            pre_approve = :pre_approve,
+            last_log_by = :last_log_by,
+            payment_type = :payment_type,
+            financing_rate_type = :financing_rate_type,
+            interest_rate_annual = :interest_rate_annual,
+            down_payment_type = :down_payment_type,
+            down_payment_value = :down_payment_value,
+            installment_term_months = :installment_term_months,
+            down_payment_amount = :down_payment_amount,
+            financed_amount = :financed_amount,
+            monthly_amortization = :monthly_amortization,
+            total_interest = :total_interest,
+            total_installment_amount = :total_installment_amount,
+            total_amount_payable = :total_amount_payable
+        WHERE quotation_id = :quotation_id
+    ');
+
+    // Bind existing parameters...
+    $stmt->bindValue(':quotation_id', $quotation_id, PDO::PARAM_INT);
+    $stmt->bindValue(':company_id', $company_id, PDO::PARAM_STR);
+    $stmt->bindValue(':price', $price, PDO::PARAM_STR);
+    $stmt->bindValue(':quantity', $quantity, PDO::PARAM_STR);
+    $stmt->bindValue(':discount', $discount, PDO::PARAM_STR);
+    $stmt->bindValue(':inclusions', $inclusions, PDO::PARAM_STR);
+    $stmt->bindValue(':delivery_address', $delivery_address, PDO::PARAM_STR);
+    $stmt->bindValue(':delivery_instructions', $delivery_instructions, PDO::PARAM_STR);
+    $stmt->bindValue(':delivery_conditions', $delivery_conditions, PDO::PARAM_STR);
+    $stmt->bindValue(':remarks', $remarks, PDO::PARAM_STR);
+    $stmt->bindValue(':expiration_date', $expiration_date, PDO::PARAM_STR);
+    $stmt->bindValue(':pre_approve', $pre_approve, PDO::PARAM_STR);
+    $stmt->bindValue(':last_log_by', $lastLogBy, PDO::PARAM_INT);
+
+    // Bind new financing parameters
+    $stmt->bindValue(':payment_type', $payment_type, PDO::PARAM_STR);
+    $stmt->bindValue(':financing_rate_type', $financing_rate_type, PDO::PARAM_STR);
+    $stmt->bindValue(':interest_rate_annual', $interest_rate_annual, PDO::PARAM_STR);
+    $stmt->bindValue(':down_payment_type', $down_payment_type, PDO::PARAM_STR);
+    $stmt->bindValue(':down_payment_value', $down_payment_value, PDO::PARAM_STR);
+    $stmt->bindValue(':installment_term_months', $installment_term_months, PDO::PARAM_INT);
+    $stmt->bindValue(':down_payment_amount', $down_payment_amount, PDO::PARAM_STR);
+    $stmt->bindValue(':financed_amount', $financed_amount, PDO::PARAM_STR);
+    $stmt->bindValue(':monthly_amortization', $monthly_amortization, PDO::PARAM_STR);
+    $stmt->bindValue(':total_interest', $total_interest, PDO::PARAM_STR);
+    $stmt->bindValue(':total_installment_amount', $total_installment_amount, PDO::PARAM_STR);
+    $stmt->bindValue(':total_amount_payable', $total_amount_payable, PDO::PARAM_STR);
+
+    $stmt->execute();
+}
 
     public function insertCIF(
         $lead_id,
@@ -683,57 +739,6 @@ class LeadModel {
     }
 
 
-    public function updateQuotation(
-        $quotation_id, 
-        $company_id, 
-        $price, 
-        $quantity, 
-        $discount, 
-        $inclusions, 
-        $delivery_address, 
-        $delivery_instructions, 
-        $delivery_conditions, 
-        $remarks, 
-        $expiration_date,
-        $pre_approve,
-        $lastLogBy
-    ) {
-
-        $stmt = $this->db->getConnection()->prepare('
-            UPDATE quotations
-            SET
-                company_id = :company_id,
-                inclusions = :inclusions,
-                price = :price,
-                quantity = :quantity,
-                discount = :discount,
-                delivery_address = :delivery_address,
-                delivery_instructions = :delivery_instructions,
-                delivery_conditions = :delivery_conditions,
-                remarks = :remarks,
-                expiration_date = :expiration_date,
-                pre_approve = :pre_approve,
-                last_log_by = :last_log_by
-            WHERE quotation_id = :quotation_id
-        ');
-
-        $stmt->bindValue(':quotation_id', $quotation_id, PDO::PARAM_INT);
-        $stmt->bindValue(':company_id', $company_id, PDO::PARAM_STR);
-        $stmt->bindValue(':price', $price, PDO::PARAM_STR);
-        $stmt->bindValue(':quantity', $quantity, PDO::PARAM_STR);
-        $stmt->bindValue(':discount', $discount, PDO::PARAM_STR);
-        $stmt->bindValue(':inclusions', $inclusions, PDO::PARAM_STR);
-        $stmt->bindValue(':delivery_address', $delivery_address, PDO::PARAM_STR);
-        $stmt->bindValue(':delivery_instructions', $delivery_instructions, PDO::PARAM_STR);
-        $stmt->bindValue(':delivery_conditions', $delivery_conditions, PDO::PARAM_STR);
-        $stmt->bindValue(':remarks', $remarks, PDO::PARAM_STR);
-        $stmt->bindValue(':expiration_date', $expiration_date, PDO::PARAM_STR);
-        $stmt->bindValue(':pre_approve', $pre_approve, PDO::PARAM_STR);
-        $stmt->bindValue(':last_log_by', $lastLogBy, PDO::PARAM_INT);
-
-        $stmt->execute();
-    }
-
     public function insertLeadNote(
         $leadID,
         $note,
@@ -959,7 +964,7 @@ class LeadModel {
     public function getCifSuppliersWithDetails($cif_id) {
         // 1. Get suppliers
         $stmt = $this->db->getConnection()->prepare('
-            SELECT cs.cif_supplier_id, cs.supplier_id, cs.supplier_quotation, cs.remarks, cs.quoted_amount, s.supplier_name
+            SELECT cs.cif_supplier_id, cs.supplier_id, cs.supplier_quotation, cs.remarks, cs.quoted_amount, cs.dnp_amount, s.supplier_name
             FROM cif_supplier cs
             JOIN supplier s ON cs.supplier_id = s.supplier_id
             WHERE cs.cif_id = :cif_id
@@ -971,7 +976,7 @@ class LeadModel {
         // 2. For each supplier, fetch their related SPAFs for this CIF
         foreach ($suppliers as &$sup) {
             $spafStmt = $this->db->getConnection()->prepare('
-                SELECT spaf_id, spaf_reference_no, unit_price, net_price, spaf_status, created_at 
+                SELECT spaf_id, spaf_reference_no, unit_price, net_price, spaf_status, detailed_specs, created_at 
                 FROM spaf 
                 WHERE cif_id = :cif_id AND supplier_id = :supplier_id
             ');
@@ -993,17 +998,19 @@ public function getCifSupplierById($cif_supplier_id) {
     return $stmt->fetch(PDO::FETCH_ASSOC);
 }
 
-public function updateCifSupplierQuotation($cif_supplier_id, $supplier_quotation, $quoted_amount, $remarks, $last_log_by) {
+public function updateCifSupplierQuotation($cif_supplier_id, $supplier_quotation, $quoted_amount, $dnp_amount, $remarks, $last_log_by) {
     $stmt = $this->db->getConnection()->prepare('
         UPDATE cif_supplier 
         SET supplier_quotation = :supplier_quotation, 
             quoted_amount = :quoted_amount, 
+            dnp_amount = :dnp_amount, 
             remarks = :remarks, 
             last_log_by = :last_log_by 
         WHERE cif_supplier_id = :cif_supplier_id
     ');
     $stmt->bindValue(':supplier_quotation', $supplier_quotation, PDO::PARAM_STR);
     $stmt->bindValue(':quoted_amount', $quoted_amount, PDO::PARAM_STR);
+    $stmt->bindValue(':dnp_amount', $dnp_amount, PDO::PARAM_STR);
     $stmt->bindValue(':remarks', $remarks, PDO::PARAM_STR);
     $stmt->bindValue(':last_log_by', $last_log_by, PDO::PARAM_INT);
     $stmt->bindValue(':cif_supplier_id', $cif_supplier_id, PDO::PARAM_INT);
@@ -1048,6 +1055,26 @@ public function updateCifSupplierQuotation($cif_supplier_id, $supplier_quotation
         $stmt->bindValue(':last_log_by', $last_log_by, PDO::PARAM_INT);
 
         $stmt->execute();
+    }
+
+    public function updateSpafDetailedSpecs(
+        $spaf_id,
+        $detailed_specs,
+        $last_log_by
+    ) {
+        $stmt = $this->db->getConnection()->prepare('
+            UPDATE spaf
+            SET
+                detailed_specs = :detailed_specs,
+                last_log_by = :last_log_by
+            WHERE spaf_id = :spaf_id
+        ');
+
+        $stmt->bindValue(':detailed_specs', $detailed_specs, PDO::PARAM_STR);
+        $stmt->bindValue(':last_log_by', $last_log_by, PDO::PARAM_INT);
+        $stmt->bindValue(':spaf_id', $spaf_id, PDO::PARAM_INT);
+
+        return $stmt->execute();
     }
 
     public function cancelQuotation(
@@ -1657,7 +1684,7 @@ public function updateCifSupplierQuotation($cif_supplier_id, $supplier_quotation
         $query = "
             SELECT *
             FROM spaf
-            WHERE lead_id = $lead_id AND spaf_status = 'Completed'
+            WHERE lead_id = $lead_id AND spaf_status = 'Completed' AND detailed_specs IS NOT NULL
         ";
 
         $params = [];

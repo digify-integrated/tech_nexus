@@ -1870,11 +1870,22 @@ public function deleteRequiredSalesProposalParts($salesProposalID) {
         $stmt->execute();
         return $stmt->fetch(PDO::FETCH_ASSOC);
     }
+    
     public function checkSalesProposalConditionExist($p_sales_proposal_condition_id) {
         $stmt = $this->db->getConnection()->prepare('SELECT COUNT(*) AS total
         FROM sales_proposal_condition
         WHERE sales_proposal_condition_id = :p_sales_proposal_condition_id');
         $stmt->bindValue(':p_sales_proposal_condition_id', $p_sales_proposal_condition_id, PDO::PARAM_INT);
+        $stmt->execute();
+        return $stmt->fetch(PDO::FETCH_ASSOC);
+    }
+
+    public function countSalesProposalWithApplication($p_sales_proposal_id, $p_product_id) {
+        $stmt = $this->db->getConnection()->prepare('SELECT COUNT(*) AS total
+        FROM sales_proposal
+        WHERE sales_proposal_id = :p_sales_proposal_id AND product_type = "Unit" AND product_id = :p_product_id AND sales_proposal_status NOT IN ("Draft", "For Review", "Cancelled", "Rejected", "For Final Approval", "For Initial Approval", "Released")');
+        $stmt->bindValue(':p_sales_proposal_id', $p_sales_proposal_id, PDO::PARAM_INT);
+        $stmt->bindValue(':p_product_id', $p_product_id, PDO::PARAM_INT);
         $stmt->execute();
         return $stmt->fetch(PDO::FETCH_ASSOC);
     }

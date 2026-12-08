@@ -615,6 +615,14 @@
             $('#sales-proposal-filter-offcanvas').offcanvas('hide');
         });
 
+        $(document).on('click','#submit-sta-filter',function() {
+           if($('#sta-table').length){
+                staTable('#sta-table');
+            }
+
+            $('#sta-filter-offcanvas').offcanvas('hide');
+        });
+
         if($('#parts-incoming-table').length){
             partIncomingTable('#parts-incoming-table');
         }
@@ -629,6 +637,10 @@
 
         if($('#parts-return-table').length){
             partReturnTable('#parts-return-table');
+        }
+
+        if($('#sta-table').length){                                                                                                       
+            staTable('#sta-table');
         }
     });
 })(jQuery);
@@ -1759,6 +1771,75 @@ function salesProposalTable(datatable_name, buttons = false, show_all = false){
             }
         },
         'order': [[ 2, 'desc' ]],
+        'columns' : column,
+        'columnDefs': column_definition,
+        'lengthMenu': length_menu,
+        'language': {
+            'emptyTable': 'No data found',
+            'searchPlaceholder': 'Search...',
+            'search': '',
+            'loadingRecords': 'Just a moment while we fetch your data...'
+        }
+    };
+
+    if (buttons) {
+        settings.dom = "<'row'<'col-sm-3'l><'col-sm-6 text-center mb-2'B><'col-sm-3'f>>" +  "<'row'<'col-sm-12'tr>>" + "<'row'<'col-sm-5'i><'col-sm-7'p>>";
+        settings.buttons = ['csv', 'excel', 'pdf'];
+    }
+
+    destroyDatatable(datatable_name);
+
+    $(datatable_name).dataTable(settings);
+}
+
+function staTable(datatable_name, buttons = false, show_all = false){
+    const parts_id = $('#part-id').text();
+    const type = 'part item table 2';
+    
+    var sta_start_date = $('#sta_start_date').val();
+    var sta_end_date = $('#sta_end_date').val();
+
+    var settings;
+
+    const column = [ 
+        { 'data' : 'TRANSFERRED_FROM' },
+        { 'data' : 'TRANSFERRED_TO' },
+        { 'data' : 'QUANTITY' },
+        { 'data' : 'COMPLETION_DATE' },
+        { 'data' : 'REMARKS' },
+    ];
+
+     var column_definition = [
+        { 'width': 'auto', 'aTargets': 0 },
+        { 'width': 'auto', 'aTargets': 1 },
+        { 'width': 'auto', 'aTargets': 2 },
+        { 'width': 'auto', 'type' : 'date', 'aTargets': 3 },
+        { 'width': 'auto', 'aTargets': 4 },
+    ];
+
+    const length_menu = show_all ? [[-1], ['All']] : [[10, 25, 50, 100, -1], [10, 25, 50, 100, 'All']];
+
+    settings = {
+        'ajax': { 
+            'url' : 'view/_stock_transfer_advice_generation.php',
+            'method' : 'POST',
+            'dataType': 'json',
+            'data': {
+                'type' : type,
+                'parts_id' : parts_id,
+                'sta_start_date' : sta_start_date,
+                'sta_end_date' : sta_end_date,
+            },
+            'dataSrc' : '',
+            'error': function(xhr, status, error) {
+                var fullErrorMessage = `XHR status: ${status}, Error: ${error}`;
+                if (xhr.responseText) {
+                    fullErrorMessage += `, Response: ${xhr.responseText}`;
+                }
+                showErrorDialog(fullErrorMessage);
+            }
+        },
+        'order': [[ 0, 'asc' ]],
         'columns' : column,
         'columnDefs': column_definition,
         'lengthMenu': length_menu,

@@ -399,7 +399,7 @@ if(isset($_POST['type']) && !empty($_POST['type'])){
                 $companyName = $companyDetails['company_name'] ?? '';
 
 
-                 $spaf_count = $leadModel->getSPAFCount($cif_id)['total'] ?? 0;
+                $spaf_count = $leadModel->getSPAFCount($cif_id)['total'] ?? 0;
 
                 if ($spaf_count === 0) {
                     $spafStatusBadge = '<span class="badge bg-warning">No SPAF</span>';

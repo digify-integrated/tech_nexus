@@ -919,6 +919,182 @@
             }
         });
 
+        function getNumber(selector) {
+    const value = parseFloat($(selector).val());
+    return Number.isFinite(value) ? value : 0;
+}
+
+function roundMoney(value) {
+    return Math.round((value + Number.EPSILON) * 100) / 100;
+}
+
+function resetFinancingBreakdown() {
+    $('#down_payment_amount, #financed_amount, #monthly_amortization, #total_interest, #total_installment_amount, #total_amount_payable, #manual_monthly_amortization').val('0');
+}
+
+function calculateFinancing() {
+    const paymentType = $('#payment_type').val();
+
+    if (paymentType !== 'Installment') {
+        resetFinancingBreakdown();
+        return;
+    }
+
+    const price = getNumber('#price');
+    const quantity = getNumber('#quantity');
+    const discount = getNumber('#discount');
+    const downPaymentValue = getNumber('#down_payment_value');
+    const downPaymentType = $('#down_payment_type').val();
+    const rateType = $('#financing_rate_type').val();
+
+    if (
+        price <= 0 ||
+        quantity <= 0 ||
+        discount < 0 ||
+        downPaymentValue <= 0 ||
+        !downPaymentType
+    ) {
+        $('#down_payment_amount').val('0');
+        if (rateType === 'Standard') {
+            $('#financed_amount, #monthly_amortization, #total_interest, #total_installment_amount, #total_amount_payable').val('0');
+        }
+        return;
+    }
+
+    const subtotal = roundMoney(price * quantity);
+
+    if (discount > subtotal) {
+        resetFinancingBreakdown();
+        return;
+    }
+
+    const basePrice = roundMoney(subtotal - discount);
+    let downPayment = 0;
+
+    if (downPaymentType === 'Percentage') {
+        if (downPaymentValue > 100) {
+            $('#down_payment_amount').val('0');
+            return;
+        }
+        downPayment = basePrice * (downPaymentValue / 100);
+    } else if (downPaymentType === 'Amount') {
+        downPayment = downPaymentValue;
+    } else {
+        $('#down_payment_amount').val('0');
+        return;
+    }
+
+    downPayment = roundMoney(downPayment);
+
+    if (downPayment >= basePrice) {
+        $('#down_payment_amount').val('0');
+        return;
+    }
+
+    // Always display Down Payment Amount for both Standard and BDO
+    $('#down_payment_amount').val(downPayment.toFixed(2));
+
+    // If BDO Rate is selected, skip standard interest/amortization calculations
+    if (rateType === 'BDO') {
+        return;
+    }
+
+    // Standard Rate Calculations
+    const interestRate = getNumber('#interest_rate_annual'); // Monthly interest rate
+    const term = parseInt($('#installment_term_months').val(), 10);
+
+    if (!term || interestRate < 0) {
+        $('#financed_amount, #monthly_amortization, #total_interest, #total_installment_amount, #total_amount_payable').val('0');
+        return;
+    }
+
+    const financedAmount = roundMoney(basePrice - downPayment);
+
+    // Monthly Amortization Formula: financedAmount * (1 + ((interestRate * term) / 100)) divided by term, rounded up using Math.ceil
+    const rawMonthlyAmortization = (financedAmount * (1 + ((interestRate * term) / 100))) / term;
+    const monthlyAmortization = Math.ceil(rawMonthlyAmortization);
+
+    const totalInstallmentAmount = roundMoney(monthlyAmortization * term);
+    const totalInterest = roundMoney(totalInstallmentAmount - financedAmount);
+    const totalAmountPayable = roundMoney(downPayment + totalInstallmentAmount);
+
+    // Display calculated standard values
+    $('#financed_amount').val(financedAmount.toFixed(2));
+    $('#monthly_amortization').val(monthlyAmortization.toFixed(2));
+    $('#total_interest').val(totalInterest.toFixed(2));
+    $('#total_installment_amount').val(totalInstallmentAmount.toFixed(2));
+    $('#total_amount_payable').val(totalAmountPayable.toFixed(2));
+}
+
+// Handle Financing Rate Type Changes (Standard vs. BDO)
+$(document).on('change', '#financing_rate_type', function () {
+    const rateType = $(this).val(); 
+
+    if (rateType === 'Standard') {
+        $('#annual-rate-container').show();
+        $('#bdo-amortization-container').hide();
+        $('#financing-breakdown-container').show();
+
+        // Default to 12% and make readonly
+        $('#interest_rate_annual').val('0.5000').prop('readonly', true);
+        calculateFinancing();
+    } else if (rateType === 'BDO') {
+        $('#annual-rate-container').hide();
+        $('#bdo-amortization-container').show();
+        $('#financing-breakdown-container').hide();
+
+        // Clear annual rate readonly state and reset standard breakdowns
+        $('#interest_rate_annual').val('').prop('readonly', false);
+        $('#financed_amount, #monthly_amortization, #total_interest, #total_installment_amount, #total_amount_payable').val('0');
+        
+        // Ensure down payment still calculates for BDO
+        calculateFinancing();
+    } else {
+        $('#annual-rate-container').show();
+        $('#bdo-amortization-container').hide();
+        $('#financing-breakdown-container').show();
+        $('#interest_rate_annual').prop('readonly', false);
+        resetFinancingBreakdown();
+    }
+});
+
+// Payment type change.
+$(document).on('change', '#payment_type', function () {
+    const isInstallment = $(this).val() === 'Installment';
+
+    if (isInstallment) {
+        $('#financing-fields').stop(true, true).slideDown(200);
+        $('#financing_rate_type').trigger('change');
+    } else {
+        $('#financing-fields').stop(true, true).slideUp(200);
+        resetFinancingBreakdown();
+    }
+});
+
+$(document).on('change', '#down_payment_type', function () {
+    const downPaymentType = $(this).val();
+
+    if (downPaymentType === 'Percentage') {
+        $('#down_payment_value')
+            .attr('placeholder', 'e.g. 11')
+            .attr('min', 1)
+            .attr('max', 100);
+    } else {
+        $('#down_payment_value')
+            .attr('placeholder', 'e.g. 129000.00')
+            .removeAttr('max');
+    }
+});
+
+// Recalculate whenever an input changes.
+$(document).on(
+    'input change',
+    '#price, #quantity, #discount, #interest_rate_annual, #down_payment_value, #down_payment_type, #installment_term_months',
+    calculateFinancing
+);
+
+// Initialize.
+$('#payment_type').trigger('change');
     });
 })(jQuery);
 
@@ -1603,6 +1779,14 @@ function cifForm(){
 }
 
 function quotationForm(){
+    function isInstallment() {
+        // Works if #payment_type is a <select> or single input
+        return $('#payment_type').val() === 'installment';
+        
+        // NOTE: If payment_type is a group of radio buttons instead of a <select>, use this line instead:
+        // return $('input[name="payment_type"]:checked').val() === 'installment';
+    }
+
     $('#quotation-form').validate({
         rules: {
             company_id: {
@@ -1619,6 +1803,24 @@ function quotationForm(){
                     return $('#pre_approve').val() === 'Yes';
                 }
             },
+            financing_rate_type: {
+                required: isInstallment
+            },
+            interest_rate_annual: {
+                required: isInstallment,
+                number: true
+            },
+            down_payment_type: {
+                required: isInstallment
+            },
+            down_payment_value: {
+                required: isInstallment,
+                number: true
+            },
+            installment_term_months: {
+                required: isInstallment,
+                digits: true
+            }
         },
         messages: {
             company_id: {
@@ -1630,7 +1832,26 @@ function quotationForm(){
             price: {
                 required: 'Please enter the quoted price'
             },
-            approval_confirmation: { required: 'Please provide the approval confirmation' }
+            approval_confirmation: { required: 'Please provide the approval confirmation' },
+
+            financing_rate_type: {
+                required: 'Please choose the financing rate type'
+            },
+            interest_rate_annual: {
+                required: 'Please enter the annual interest rate',
+                number: 'Please enter a valid number'
+            },
+            down_payment_type: {
+                required: 'Please choose the down payment type'
+            },
+            down_payment_value: {
+                required: 'Please enter the down payment value',
+                number: 'Please enter a valid number'
+            },
+            installment_term_months: {
+                required: 'Please enter the installment term in months',
+                digits: 'Please enter a whole number of months'
+            }
         },
         errorPlacement: function (error, element) {
             if (element.hasClass('select2') || element.hasClass('modal-select2') || element.hasClass('offcanvas-select2')) {
@@ -2112,6 +2333,9 @@ function displayQuotationDetails(){
             quotation_id : quotation_id, 
             transaction : transaction
         },
+        beforeSend: function() {
+            resetModalForm('quotation-form');
+        },
         success: function(response) {
             if (response.success) {
                 $('#leads_product_inquiry_id').val(response.leads_product_inquiry_id);
@@ -2124,6 +2348,26 @@ function displayQuotationDetails(){
                 $('#delivery_conditions').val(response.delivery_conditions);
                 $('#expiration_date').val(response.expiration_date);
                 $('#remarks2').val(response.remarks);
+
+                $('#payment_type').val(response.payment_type).trigger('change');
+                $('#financing_rate_type').val(response.financing_rate_type);
+                $('#interest_rate_annual').val(response.interest_rate_annual);
+                $('#down_payment_type').val(response.down_payment_type);
+                $('#down_payment_value').val(response.down_payment_value);
+                $('#installment_term_months').val(response.installment_term_months);
+                $('#down_payment_amount').val(response.down_payment_amount);
+                $('#financed_amount').val(response.financed_amount);
+                
+                $('#total_interest').val(response.total_interest);
+                $('#total_installment_amount').val(response.total_installment_amount);
+                $('#total_amount_payable').val(response.total_amount_payable);
+
+                if(financing_rate_type == 'BDO'){
+                    $('#manual_monthly_amortization').val(response.monthly_amortization);
+                }
+                else{
+                    $('#monthly_amortization').val(response.monthly_amortization);
+                }
 
                 checkOptionExist('#company_id', response.company_id, '');
             } 

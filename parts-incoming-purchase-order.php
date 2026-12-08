@@ -190,7 +190,7 @@
         if ($index === $totalChunks2 - 1) {
             $recommended_by_val = ($company_id != '3') ? '' : 'PAOLO EDUARDO BAGUISA';
             $approved_by_val = ($company_id == '3') ? 'KRISTINE GRACE BAGUISA' : '';
-            $middle_label = ($company_id == '3') ? 'RECOMMENDED BY' : 'REQUESTED BY';
+            $middle_label = ($company_id == '3') ? 'RECOMMENDED BY' : 'CHECKED BY';
 
             $signatories2 = '
             <table border="0" cellpadding="2" width="100%" style="page-break-inside:avoid;" nobr="true">

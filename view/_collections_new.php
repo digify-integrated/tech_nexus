@@ -155,7 +155,7 @@
           <div class="form-group row">
             <label class="col-lg-2 col-form-label">Payment Amount <span class="text-danger">*</span></label>
             <div class="col-lg-4">
-                <input type="number" class="form-control" id="payment_amount" name="payment_amount" min="0" step="0.01">
+                <input type="number" class="form-control" id="payment_amount" name="payment_amount" min="0" step="0.001">
             </div>
             <label class="col-lg-2 col-form-label">Online Reference No.</label>
             <div class="col-lg-4">

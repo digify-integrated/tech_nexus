@@ -27,7 +27,7 @@ $userModel = new UserModel($databaseModel, $systemModel);
 $createdByDetails = isset($_SESSION['user_id']) ? $userModel->getUserByID($_SESSION['user_id']) : null;
 $createdByName = strtoupper($createdByDetails['file_as'] ?? 'SALES REPRESENTATIVE');
 
-// Updated SQL query (supplier join removed, fetched relationally below)
+// Updated SQL query
 $query = "SELECT q.*, 
                  l.first_name, l.middle_name, l.last_name, l.corporate_name, l.email as lead_email, l.phone as lead_phone, l.address as lead_address,
                  lc.city_name as lead_city_name, ls.state_name as lead_state_name, lcn.country_name as lead_country_name,
@@ -56,17 +56,6 @@ $data = $stmt->fetch(PDO::FETCH_ASSOC);
 if (!$data) {
     die('Client Inquiry Form record not found.');
 }
-
-// Fetch all associated suppliers from the relational cif_supplier table
-$supplierStmt = $db->prepare("
-    SELECT s.supplier_name 
-    FROM cif_supplier cs 
-    JOIN supplier s ON cs.supplier_id = s.supplier_id 
-    WHERE cs.cif_id = :cif_id
-");
-$supplierStmt->execute([':cif_id' => $cifID]);
-$supplierRows = $supplierStmt->fetchAll(PDO::FETCH_COLUMN);
-$supplierName = !empty($supplierRows) ? strtoupper(implode(', ', $supplierRows)) : '';
 
 $rawRef = !empty($data['cif_reference_no']) ? $data['cif_reference_no'] : $cifID;
 $referenceNo = 'CIF-' . str_pad($rawRef, 10, '0', STR_PAD_LEFT);
@@ -201,7 +190,7 @@ $pdf->Line(15, $pdf->GetY(), 195, $pdf->GetY());
 $pdf->Ln(4);
 
 // 2. CUSTOMER DETAILS
-$pdf->SetFont('helvetica', 'B', 9);
+/*$pdf->SetFont('helvetica', 'B', 9);
 $pdf->Cell(180, 5, 'CUSTOMER DETAILS', 0, 1, 'L');
 $pdf->Ln(1);
 
@@ -225,11 +214,11 @@ $pdf->Cell(4, 5, '', 0, 0);
 $pdf->SetFont('helvetica', 'B', 8.5);
 $pdf->Cell(12, 5, 'Email: ', 0, 0, 'L');
 $pdf->SetFont('helvetica', '', 8.5);
-$pdf->Cell(48, 5, $data['lead_email'] ?? '', 'B', 1, 'L');
+$pdf->Cell(48, 5, $data['lead_email'] ?? '', 'B', 1, 'L');*/
 
 $pdf->Ln(6);
 
-// 3. VEHICLE & ADD ONS TABLE (3 Columns: Class, Description, Add Ons)
+// 3. VEHICLE & ADD ONS TABLE
 $pdf->SetDrawColor(0, 0, 0);
 $pdf->SetLineWidth(0.35);
 $pdf->SetFillColor(0, 0, 0);
@@ -245,7 +234,7 @@ $pdf->Cell($colClassWidth, 6, 'CLASS', 1, 0, 'C', true);
 $pdf->Cell($colDescWidth, 6, 'DESCRIPTION', 1, 0, 'C', true);
 $pdf->Cell($colAddOnsWidth, 6, 'ADD ONS', 1, 1, 'C', true);
 
-$vehicleClass     = !empty($data['product_subcategory_name']) ? strtoupper($data['product_subcategory_name']) : 'VEHICLE UNIT';
+$vehicleClass    = !empty($data['product_subcategory_name']) ? strtoupper($data['product_subcategory_name']) : 'VEHICLE UNIT';
 $unitDescription = strtoupper($data['unit_description'] ?? 'TRUCK UNIT');
 $yearModel       = $data['year_model'] ?? 'N/A';
 $unitColor       = $data['color'] ?? 'N/A';
@@ -255,7 +244,8 @@ $remarks         = !empty(trim($data['remarks'] ?? '')) ? $data['remarks'] : 'N/
 $addOns          = !empty(trim($data['add_ons'] ?? '')) ? $data['add_ons'] : 'N/A';
 
 $rowStartY = $pdf->GetY();
-$rowHeight = 45;
+// Height adjusted to allow extra space between text and image
+$rowHeight = $resolvedTruckImage ? 72 : 45;
 
 // Row Rectangles (Borders) for all 3 columns
 $pdf->Rect(15, $rowStartY, $colClassWidth, $rowHeight);
@@ -269,7 +259,7 @@ $pdf->SetXY(16, $rowStartY + 4);
 $pdf->SetFont('helvetica', 'B', 8.5);
 $pdf->MultiCell($colClassWidth - 2, 4, $vehicleClass, 0, 'C', false, 0, '', '', true, 0, false, true, 0, 'M');
 
-// Description Text & Details Column
+// Description Text Stacked Vertically
 $pdf->SetXY(15 + $colClassWidth + 2, $rowStartY + 2);
 $pdf->SetFont('helvetica', 'B', 8.5);
 $pdf->MultiCell($colDescWidth - 4, 4, $unitDescription, 0, 'L', false, 1);
@@ -282,139 +272,62 @@ $pdf->SetX(15 + $colClassWidth + 2);
 $pdf->MultiCell($colDescWidth - 4, 4, 'Engine No: ' . $engineNo . ' | Chassis No: ' . $chassisNo, 0, 'L', false, 1);
 
 $pdf->SetX(15 + $colClassWidth + 2);
-$pdf->MultiCell($colDescWidth - 4, 4, '', 0, 'L', false, 1);
+$pdf->MultiCell($colDescWidth - 4, 4, 'Remarks: ' . $remarks, 0, 'L', false, 1);
 
-$pdf->SetX(15 + $colClassWidth + 2);
-$pdf->MultiCell($colDescWidth - 4, 4, $remarks, 0, 'L', false, 1);
-
+// Render Truck Image with added space below the text block
 if ($resolvedTruckImage) {
-    $pdf->Image($resolvedTruckImage, 15 + $colClassWidth + 4, $rowStartY + 18, 45, 24, '', '', '', false, 300, '', false, false, 0, 'CM');
+    $imageX = 15 + $colClassWidth + (($colDescWidth - 68) / 2); // Centered horizontally
+    $imageY = $rowStartY + 26; // Pushed down to create a distinct gap
+    $pdf->Image($resolvedTruckImage, $imageX, $imageY, 68, 38, '', '', '', false, 300, '', false, false, 0, 'CM');
 }
 
 // Add Ons Column Text
 $pdf->SetXY(15 + $colClassWidth + $colDescWidth + 2, $rowStartY + 2);
 $pdf->SetFont('helvetica', '', 8);
-$pdf->MultiCell($colAddOnsWidth - 4, $rowHeight - 9, $addOns, 0, 'L', false, 0, '', '', true, 0, false, true, 0, 'T');
+$pdf->MultiCell($colAddOnsWidth - 4, $rowHeight - 4, $addOns, 0, 'L', false, 0, '', '', true, 0, false, true, 0, 'T');
 
 $pdf->SetY($rowStartY + $rowHeight + 6);
 
-// 4. DYNAMIC SIGNATURES SECTION
+// 4. SIMPLIFIED 2-COLUMN SIGNATURES SECTION
 $sigY = $pdf->GetY();
 
-$col1Width = 52; // Prepared By
-$col2Width = 52; // Noted By
-$col3Width = 76; // Status & Supplier
+$col1Width = 90; // Prepared By
+$col2Width = 90; // Noted By
 
 $col1X = 15;
 $col2X = $col1X + $col1Width; 
-$col3X = $col2X + $col2Width; 
 
-// Split supplier names into wrapped lines (~22 chars per line capacity)
-$supplierLines = [];
-if (!empty($supplierName)) {
-    $wrapped = wordwrap($supplierName, 22, "\n", true);
-    $supplierLines = explode("\n", $wrapped);
-}
+$tableHeight = 26;
 
-// Dynamically calculate required table height based on supplier count (minimum 26mm)
-$lineSpacing = 5; // mm per supplier line
-$basePadding = 12; // headers and spacing buffer
-$calculatedHeight = max(26, count($supplierLines) * $lineSpacing + $basePadding);
-$tableHeight = $calculatedHeight;
-
-// Outer boundary for the entire signature section block
+// Outer boundary for signature block
 $pdf->SetDrawColor(0, 0, 0);
 $pdf->SetLineWidth(0.35);
 $pdf->Rect(15, $sigY, 180, $tableHeight);
 
-// Draw vertical dividers between the 3 main columns matching dynamic height
+// Vertical divider between the 2 columns
 $pdf->Line($col2X, $sigY, $col2X, $sigY + $tableHeight);
-$pdf->Line($col3X, $sigY, $col3X, $sigY + $tableHeight);
 
 // --- Column 1: Prepared By ---
 $pdf->SetXY($col1X + 3, $sigY + 2);
 $pdf->SetFont('helvetica', '', 8);
 $pdf->Cell($col1Width - 4, 4, 'PREPARED BY:', 0, 1, 'L');
 
-// Signature Line inside Column 1 (positioned near the bottom)
-$pdf->Line($col1X + 4, $sigY + $tableHeight - 10, $col1X + $col1Width - 4, $sigY + $tableHeight - 10);
+// Signature Line inside Column 1
+$pdf->Line($col1X + 6, $sigY + $tableHeight - 8, $col1X + $col1Width - 6, $sigY + $tableHeight - 8);
 
 // --- Column 2: Noted By ---
 $pdf->SetXY($col2X + 3, $sigY + 2);
 $pdf->SetFont('helvetica', '', 8);
 $pdf->Cell($col2Width - 4, 4, 'NOTED BY:', 0, 1, 'L');
 
-$pdf->SetXY($col2X + 2, $sigY + $tableHeight - 15);
+$pdf->SetXY($col2X + 2, $sigY + $tableHeight - 13);
 $pdf->SetFont('helvetica', 'B', 8.5);
 $pdf->Cell($col2Width - 4, 4, $createdByName, 0, 0, 'C');
 
 // Signature Line inside Column 2
-$pdf->Line($col2X + 4, $sigY + $tableHeight - 10, $col2X + $col2Width - 4, $sigY + $tableHeight - 10);
+$pdf->Line($col2X + 6, $sigY + $tableHeight - 8, $col2X + $col2Width - 6, $sigY + $tableHeight - 8);
 
-// --- Column 3: Status & Name of Supplier (Dynamic Loop) ---
-$subCol1Width = 30;
-$subCol2Width = $col3Width - $subCol1Width; 
-$lineStartX = $col3X + $subCol1Width;
-$lineEndX = $col3X + $col3Width - 4;
-
-// Sub-column Headers
-$pdf->SetXY($col3X + 2, $sigY + 2);
-$pdf->SetFont('helvetica', 'B', 8);
-$pdf->Cell($subCol1Width, 4, 'STATUS:', 0, 0, 'L');
-$pdf->SetXY($lineStartX, $sigY + 2);
-$pdf->Cell($subCol2Width - 4, 4, 'NAME OF SUPPLIER:', 0, 1, 'L');
-
-$supplierStmt = $db->prepare("
-    SELECT s.supplier_name, cs.supplier_quotation 
-    FROM cif_supplier cs 
-    JOIN supplier s ON cs.supplier_id = s.supplier_id 
-    WHERE cs.cif_id = :cif_id
-");
-$supplierStmt->execute([':cif_id' => $cifID]);
-$supplierRowsData = $supplierStmt->fetchAll(PDO::FETCH_ASSOC);
-
-$supplierRows = array_column($supplierRowsData, 'supplier_name');
-$supplierName = !empty($supplierRows) ? strtoupper(implode(', ', $supplierRows)) : '';
-
-// Check if any supplier has an uploaded quotation file
-$hasQuotation = false;
-foreach ($supplierRowsData as $supRow) {
-    if (!empty(trim($supRow['supplier_quotation'] ?? ''))) {
-        $hasQuotation = true;
-        break;
-    }
-}
-
-// Render checkboxes on the left side rows
-$quotationCheck = $hasQuotation ? '[X]' : '[ ]';
-$notFeasibleCheck = !$hasQuotation ? '[X]' : '[ ]';
-
-$pdf->SetXY($col3X + 2, $sigY + 7);
-$pdf->SetFont('helvetica', '', 8);
-$pdf->Cell($subCol1Width, 4, $quotationCheck . ' With Quotation', 0, 0, 'L');
-
-$pdf->SetXY($col3X + 2, $sigY + 12);
-$pdf->SetFont('helvetica', '', 8);
-$pdf->Cell($subCol1Width, 4, $notFeasibleCheck . ' Not Feasible', 0, 0, 'L');
-
-// Dynamically print each supplier line with its underlining rule
-$currentTextY = $sigY + 7;
-$currentLineY = $sigY + 11;
-
-foreach ($supplierLines as $index => $supLine) {
-    if (!empty($supLine)) {
-        $pdf->SetXY($lineStartX, $currentTextY);
-        $pdf->SetFont('helvetica', ($index >= 2 ? 'B' : ''), 8);
-        $pdf->Cell($subCol2Width - 4, 4, trim($supLine), 0, 0, 'L');
-    }
-    $pdf->Line($lineStartX, $currentLineY, $lineEndX, $currentLineY);
-
-    // Advance downward coordinate for the next supplier row
-    $currentTextY += 5;
-    $currentLineY += 5;
-}
-
-// Move cursor below the dynamic table block
+// Move cursor below the signature block
 $pdf->SetY($sigY + $tableHeight + 6);
 
 $pdf->Output('Client_Inquiry_Form.pdf', 'I');

@@ -14,6 +14,10 @@
             supplierForm();
         }
 
+        if($('#detailed-specs-form').length){
+            detailedSpecsForm();
+        }
+
         if($('#spaf-form').length){
             spafForm();
         }
@@ -133,6 +137,16 @@
                     return false;
                 }
             });
+        });
+
+        $(document).on('click', '.upload-detailed-specs-btn', function () {
+            const spafId = $(this).data('spaf-id');
+            const form = $('#detailed-specs-form');
+
+            form[0].reset();
+            form.find('.is-invalid').removeClass('is-invalid');
+            form.validate().resetForm();
+            $('#specs_spaf_id').val(spafId);
         });
 
         $(document).on('click','.submit-cif',function() {
@@ -351,6 +365,62 @@
                                 else if (response.notExist) {
                                     showNotification('Complete SPAF Error', 'The SPAF does not exist.', 'danger');
                                     loadSupplierQuotationForm();
+                                }
+                                else {
+                                    showNotification('Complete SPAF Error', response.message, 'danger');
+                                }
+                            }
+                        },
+                        error: function(xhr, status, error) {
+                            var fullErrorMessage = `XHR status: ${status}, Error: ${error}`;
+                            if (xhr.responseText) {
+                                fullErrorMessage += `, Response: ${xhr.responseText}`;
+                            }
+                            showErrorDialog(fullErrorMessage);
+                        }
+                    });
+                    return false;
+                }
+            });
+        });
+
+        $(document).on('click','.complete-spaf',function() {
+            const spaf_id = $(this).data('spaf-id');
+            const transaction = 'complete spaf';
+    
+            Swal.fire({
+                title: 'Confirm SPAF Completion',
+                text: 'Are you sure you want to tag this SPAF as completed?',
+                icon: 'warning',
+                showCancelButton: !0,
+                confirmButtonText: 'Complete',
+                cancelButtonText: 'Cancel',
+                confirmButtonClass: 'btn btn-danger mt-2',
+                cancelButtonClass: 'btn btn-secondary ms-2 mt-2',
+                buttonsStyling: !1
+            }).then(function(result) {
+                if (result.value) {
+                    $.ajax({
+                        type: 'POST',
+                        url: 'controller/lead-controller.php',
+                        dataType: 'json',
+                        data: {
+                            spaf_id : spaf_id, 
+                            transaction : transaction
+                        },
+                        success: function (response) {
+                            if (response.success) {
+                                showNotification('Complete SPAF Success', 'The SPAF has been completed successfully.', 'success');
+                                spafTable('#spaf-table');
+                            }
+                            else {
+                                if (response.isInactive) {
+                                    setNotification('User Inactive', response.message, 'danger');
+                                    window.location = 'logout.php?logout';
+                                }
+                                else if (response.notExist) {
+                                    showNotification('Complete SPAF Error', 'The SPAF does not exist.', 'danger');
+                                    spafTable('#spaf-table');
                                 }
                                 else {
                                     showNotification('Complete SPAF Error', response.message, 'danger');
@@ -889,7 +959,7 @@ function loadSupplierQuotationForm() {
 
                 response.suppliers.forEach(function(sup) {
                     let fileSection = '';
-                    
+
                     if (sup.supplier_quotation) {
                         fileSection = `
                             <div class="d-flex align-items-center justify-content-between p-2 rounded border mb-2 bg-light">
@@ -904,7 +974,7 @@ function loadSupplierQuotationForm() {
                         `;
                     }
 
-                    // 1. Add SPAF button: ONLY when status is On-Process AND quotation file exists
+                    // 1. Add SPAF button: ONLY when status is Completed AND quotation file exists
                     let spafButton = '';
                     if (cif_status === 'Completed' && sup.supplier_quotation) {
                         spafButton = `
@@ -919,7 +989,7 @@ function loadSupplierQuotationForm() {
                     if (sup.supplier_quotation) {
                         let spafListHtml = '';
                         let spafCount = sup.spafs && sup.spafs.length > 0 ? sup.spafs.length : 0;
-                        
+
                         if (spafCount > 0) {
                             sup.spafs.forEach(function(spaf) {
                                 let updateSpafBtn = '';
@@ -944,6 +1014,24 @@ function loadSupplierQuotationForm() {
                                     `;
                                 }
 
+                                // Detailed specs buttons for Completed SPAFs
+                                let detailedSpecsButtons = '';
+                                if (spaf.spaf_status === 'Completed') {
+                                    detailedSpecsButtons += `
+                                        <button type="button" class="btn btn-sm btn-outline-primary px-2 py-1 me-1 upload-detailed-specs-btn" data-spaf-id="${spaf.spaf_id}" data-bs-toggle="modal" data-bs-target="#upload-detailed-specs-modal" title="Upload Detailed Specs">
+                                            <i class="ti ti-upload"></i> Upload Specs
+                                        </button>
+                                    `;
+
+                                    if (spaf.detailed_specs && String(spaf.detailed_specs).trim() !== '') {
+                                        detailedSpecsButtons += `
+                                            <a href="${spaf.detailed_specs}" target="_blank" class="btn btn-sm btn-outline-info px-2 py-1 me-1 view-detailed-specs-btn" data-spaf-id="${spaf.spaf_id}" title="View Detailed Specs">
+                                                <i class="ti ti-eye"></i> View Specs
+                                            </a>
+                                        `;
+                                    }
+                                }
+
                                 // Formatted pricing values with fallback
                                 let unitPrice = parseFloat(spaf.unit_price || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
                                 let dealerDisc = parseFloat(spaf.dealer_discount || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -956,9 +1044,10 @@ function loadSupplierQuotationForm() {
                                                 <span class="fw-bold fs-6">${spaf.spaf_reference_no || 'SPAF'}</span>
                                                 <span class="text-muted ms-2"><i class="ti ti-calendar me-1"></i>${spaf.created_at || ''}</span>
                                             </div>
-                                            <div class="d-flex align-items-center">
+                                            <div class="d-flex align-items-center flex-wrap gap-1">
                                                 ${draftActionButtons}
                                                 ${updateSpafBtn}
+                                                ${detailedSpecsButtons}
                                                 <a href="print-inquiry-spaf.php?id=${spaf.spaf_id}" target="_blank" class="btn btn-sm btn-outline-secondary px-2 py-1" title="View/Print SPAF">
                                                     <i class="ti ti-printer"></i> Print
                                                 </a>
@@ -1005,31 +1094,39 @@ function loadSupplierQuotationForm() {
                         `;
                     }
 
-
-                    if(fileSection != ''){
-// Supplier Card Layout
-                    html += `
-                        <div class="card shadow-sm border mb-4">
-                            <div class="card-header d-flex justify-content-between align-items-center py-3 bg-light">
-                                <h5 class="mb-0 fw-bold">
-                                    <i class="ti ti-building-store text-primary me-2"></i> ${sup.supplier_name}
-                                </h5>
-                                ${spafButton}
-                            </div>
-                            <div class="card-body">
-                                <div class="row g-3">
-                                    <!-- Quotation File Section -->
-                                    <div class="col-md-12">                                       
-                                        ${fileSection}
+                    if (fileSection != '') {
+                        // Supplier Card Layout
+                        html += `
+                            <div class="card shadow-sm border mb-4">
+                                <div class="card-header d-flex justify-content-between align-items-center py-3 bg-light">
+                                    <h5 class="mb-0 fw-bold">
+                                        <i class="ti ti-building-store text-primary me-2"></i> ${sup.supplier_name}
+                                    </h5>
+                                    <div class="d-flex align-items-center gap-4">
+                                        <div class="text-end">
+                                            <span class="text-muted small me-1">Quoted Amount:</span>
+                                            <span class="fs-5 fw-bold">${Number(sup.quoted_amount || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                                        </div>
+                                        <div class="text-end">
+                                            <span class="text-muted small me-1">DNP Amount:</span>
+                                            <span class="fs-5 fw-bold">${Number(sup.dnp_amount || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                                        </div>
+                                        ${spafButton}
                                     </div>
                                 </div>
+                                <div class="card-body">
+                                    <div class="row g-3">
+                                        <!-- Quotation File Section -->
+                                        <div class="col-md-12">
+                                            ${fileSection}
+                                        </div>
+                                    </div>
 
-                                ${spafCollapsible}
+                                    ${spafCollapsible}
+                                </div>
                             </div>
-                        </div>
-                    `;
+                        `;
                     }
-                    
                 });
                 container.html(html);
             } else {
@@ -1185,5 +1282,103 @@ function displaySPAFDetails(){
             }
             showErrorDialog(fullErrorMessage);
         },
+    });
+}
+
+function detailedSpecsForm() {
+    $('#detailed-specs-form').validate({
+        rules: {
+            spaf_id: {
+                required: true
+            },
+            detailed_specs: {
+                required: true
+            }
+        },
+        messages: {
+            spaf_id: {
+                required: 'Missing SPAF reference.'
+            },
+            detailed_specs: {
+                required: 'Please upload the detailed specs'
+            }
+        },
+        errorPlacement: function (error, element) {
+            if (element.hasClass('select2') || element.hasClass('modal-select2') || element.hasClass('offcanvas-select2')) {
+                error.insertAfter(element.next('.select2-container'));
+            } else if (element.parent('.input-group').length) {
+                error.insertAfter(element.parent());
+            } else {
+                error.insertAfter(element);
+            }
+        },
+        highlight: function (element) {
+            var inputElement = $(element);
+            if (inputElement.hasClass('select2-hidden-accessible')) {
+                inputElement.next().find('.select2-selection__rendered').addClass('is-invalid');
+            } else {
+                inputElement.addClass('is-invalid');
+            }
+        },
+        unhighlight: function (element) {
+            var inputElement = $(element);
+            if (inputElement.hasClass('select2-hidden-accessible')) {
+                inputElement.next().find('.select2-selection__rendered').removeClass('is-invalid');
+            } else {
+                inputElement.removeClass('is-invalid');
+            }
+        },
+        submitHandler: function (form) {
+            const transaction = 'upload detailed specs';
+            var formData = new FormData(form);
+            formData.append('transaction', transaction);
+
+            $.ajax({
+                type: 'POST',
+                url: 'controller/lead-controller.php',
+                data: formData,
+                processData: false,
+                contentType: false,
+                dataType: 'json',
+                beforeSend: function () {
+                    disableFormSubmitButton('submit-detailed-specs');
+                },
+                success: function (response) {
+                    if (response.success) {
+                        const notificationMessage = 'Upload Detailed Specs Success';
+                        const notificationDescription = 'The detailed specs have been uploaded successfully.';
+
+                        const modalEl = document.getElementById('upload-detailed-specs-modal');
+                        const modalInstance = bootstrap.Modal.getInstance(modalEl);
+                        if (modalInstance) {
+                            modalInstance.hide();
+                        }
+                        form.reset();
+
+                        showNotification(notificationMessage, notificationDescription, 'success');
+                        loadSupplierQuotationForm();
+                    } else {
+                        if (response.isInactive) {
+                            setNotification('User Inactive', response.message, 'danger');
+                            window.location = 'logout.php?logout';
+                        } else {
+                            showNotification('Transaction Error', response.message, 'danger');
+                        }
+                    }
+                },
+                error: function (xhr, status, error) {
+                    var fullErrorMessage = `XHR status: ${status}, Error: ${error}`;
+                    if (xhr.responseText) {
+                        fullErrorMessage += `, Response: ${xhr.responseText}`;
+                    }
+                    showErrorDialog(fullErrorMessage);
+                },
+                complete: function () {
+                    enableFormSubmitButton('submit-detailed-specs', 'Save');
+                }
+            });
+
+            return false;
+        }
     });
 }

@@ -537,10 +537,11 @@
   </div>
 </div>
 
+
 <div class="modal fade" id="quotation-modal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-dialog-scrollable modal-xl">
     <div class="modal-content border-0 shadow">
-      
+
       <div class="modal-header border-bottom">
         <h5 class="modal-title fw-bold mb-0">Create / Edit Quotation</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -553,9 +554,9 @@
           <input type="hidden" name="spaf_id" id="spaf_id">
 
           <!-- Section 1: Core Details -->
-          <div class="rounded-2 border mb-4">
+          <div class="rounded-2 border p-3 mb-4">
             <h6 class="text-uppercase text-muted fw-bold small mb-3">Quotation Details</h6>
-            
+
             <div class="row g-3">
 
               <div class="col-md-12">
@@ -583,14 +584,14 @@
 
               <div class="col-md-2">
                 <label for="quantity" class="form-label fw-medium">Quantity</label>
-                <input type="number" step="0.01" class="form-control" id="quantity" name="quantity" min="1" value="1">
+                <input type="number" step="1" class="form-control" id="quantity" name="quantity" min="1" value="1">
               </div>
 
               <div class="col-md-5">
                 <label for="price" class="form-label fw-medium">Quoted Price</label>
                 <div class="input-group">
                   <span class="input-group-text">₱</span>
-                  <input type="number" step="0.01" class="form-control" id="price" name="price" value="0.00">
+                  <input type="number" step="0.01" min="0" class="form-control" id="price" name="price" value="0.00">
                 </div>
               </div>
 
@@ -598,21 +599,156 @@
                 <label for="discount" class="form-label fw-medium">Discount</label>
                 <div class="input-group">
                   <span class="input-group-text">₱</span>
-                  <input type="number" step="0.01" class="form-control" id="discount" name="discount" value="0.00">
+                  <input type="number" step="0.01" min="0" class="form-control " id="discount" name="discount" value="0.00">
                 </div>
               </div>
+
+              <!-- Payment & Financing Details -->
+              <div class="col-12">
+                <hr>
+                <h6 class="text-uppercase text-muted fw-bold small mb-3">Payment & Financing Details</h6>
+            </div>
+
+            <div class="col-md-4">
+                <label for="payment_type" class="form-label fw-medium">Payment Type</label>
+                <select class="form-select" name="payment_type" id="payment_type">
+                    <option value="Cash" selected>Cash</option>
+                    <option value="Installment">Installment</option>
+                </select>
+            </div>
+
+            <div class="col-12" id="financing-fields" style="display: none;">
+                <div class="rounded-2 p-3">
+                    <div class="row g-3">
+
+                        <div class="col-md-4">
+                            <label for="financing_rate_type" class="form-label fw-medium">Financing Rate</label>
+                            <select class="form-select" name="financing_rate_type" id="financing_rate_type">
+                                <option value="">Select Rate</option>
+                                <option value="Standard">Standard Rate</option>
+                                <option value="BDO">BDO Rate</option>
+                            </select>
+                        </div>
+
+                        <!-- Monthly Interest Rate Container (Hidden for BDO) -->
+                        <div class="col-md-4" id="annual-rate-container">
+                            <label for="interest_rate_annual" class="form-label fw-medium">Monthly Interest Rate (%)</label>
+                            <input type="number" step="0.0001" min="0" class="form-control" name="interest_rate_annual" id="interest_rate_annual" placeholder="e.g. 6.8540">
+                        </div>
+
+                        <!-- Installment Term -->
+                        <div class="col-md-4">
+                            <label for="installment_term_months" class="form-label fw-medium">Installment Term</label>
+                            <select class="form-select" name="installment_term_months" id="installment_term_months">
+                                <option value="">Select Term</option>
+                                <option value="24">24 Months</option>
+                                <option value="36">36 Months</option>
+                                <option value="48">48 Months</option>
+                                <option value="60">60 Months</option>
+                            </select>
+                        </div>
+
+                        <!-- Down Payment Type -->
+                        <div class="col-md-4">
+                            <label for="down_payment_type" class="form-label fw-medium">Down Payment Type</label>
+                            <select class="form-select" name="down_payment_type" id="down_payment_type">
+                                <option value="Amount">Fixed Amount (₱)</option>
+                                <option value="Percentage" selected>Percentage (%)</option>
+                            </select>
+                        </div>
+
+                        <!-- Down Payment Value -->
+                        <div class="col-md-4">
+                            <label for="down_payment_value" class="form-label fw-medium">Down Payment Value</label>
+                            <input type="number" step="0.01" min="0" class="form-control" name="down_payment_value" id="down_payment_value" placeholder="e.g. 11">
+                        </div>
+
+                        <!-- Down Payment Amount (Visible for BOTH Standard & BDO) -->
+                        <div class="col-md-4">
+                            <label for="down_payment_amount" class="form-label fw-medium">Down Payment Amount</label>
+                            <div class="input-group">
+                                <span class="input-group-text">₱</span>
+                                <input type="number" step="0.01" class="form-control" name="down_payment_amount" id="down_payment_amount" readonly>
+                            </div>
+                        </div>
+
+                        <!-- BDO Manual Monthly Amortization Container (Visible ONLY for BDO) -->
+                        <div class="col-md-4" id="bdo-amortization-container" style="display: none;">
+                            <label for="manual_monthly_amortization" class="form-label fw-medium">Monthly Amortization</label>
+                            <div class="input-group">
+                                <span class="input-group-text">₱</span>
+                                <input type="number" step="0.01" min="0" class="form-control" name="manual_monthly_amortization" id="manual_monthly_amortization" placeholder="Enter manual amortization">
+                            </div>
+                        </div>
+
+                        <!-- Financing Breakdown Container (Hidden for BDO - Except Down Payment which is now outside) -->
+                        <div class="col-12" id="financing-breakdown-container">
+                            <div class="row g-3">
+                                <div class="col-12">
+                                    <hr>
+                                    <h6 class="text-muted fw-bold small text-uppercase mb-3">
+                                        Financing Breakdown
+                                    </h6>
+                                </div>
+
+                                <div class="col-md-4">
+                                    <label for="financed_amount" class="form-label fw-medium">Financed Amount</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">₱</span>
+                                        <input type="number" step="0.01" class="form-control" name="financed_amount" id="financed_amount" readonly>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-4">
+                                    <label for="monthly_amortization" class="form-label fw-medium">Monthly Amortization</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">₱</span>
+                                        <input type="number" step="0.01" class="form-control" name="monthly_amortization" id="monthly_amortization" readonly>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-4">
+                                    <label for="total_interest" class="form-label fw-medium">Total Interest</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">₱</span>
+                                        <input type="number" step="0.01" class="form-control" name="total_interest" id="total_interest" readonly>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-4">
+                                    <label for="total_installment_amount" class="form-label fw-medium">Total Installment Amount</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">₱</span>
+                                        <input type="number" step="0.01" class="form-control" name="total_installment_amount" id="total_installment_amount" readonly>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-4">
+                                    <label for="total_amount_payable" class="form-label fw-medium">Total Amount Payable</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">₱</span>
+                                        <input type="number" step="0.01" class="form-control" name="total_amount_payable" id="total_amount_payable" readonly>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
 
               <div class="col-12">
                 <label for="inclusions" class="form-label fw-medium">Inclusions</label>
                 <textarea class="form-control" name="inclusions" id="inclusions" rows="2" placeholder="Specify inclusions..."></textarea>
               </div>
+
             </div>
           </div>
 
           <!-- Section 2: Delivery & Remarks -->
-          <div class="rounded-2 border">
+          <div class="rounded-2 border p-3 mb-4">
             <h6 class="text-uppercase text-muted fw-bold small mb-3">Delivery & Additional Information</h6>
-            
+
             <div class="row g-3">
               <div class="col-md-6">
                 <label for="delivery_address" class="form-label fw-medium">Delivery Address</label>
@@ -636,9 +772,10 @@
             </div>
           </div>
 
-          <div class="rounded-2 border mt-4">
+          <!-- Section 3: Pre-Approval -->
+          <div class="rounded-2 border p-3">
             <h6 class="text-uppercase text-muted fw-bold small mb-3">Pre-Approval</h6>
-            
+
             <div class="row g-3">
               <div class="col-md-4">
                 <label for="pre_approve" class="form-label fw-medium">Is Pre-Approve?</label>
@@ -647,6 +784,7 @@
                   <option value="No" selected>No</option>
                 </select>
               </div>
+
               <div class="col-md-8">
                 <label for="approval_confirmation" class="form-label fw-medium">Approval Confirmation</label>
                 <input type="file" class="form-control" id="approval_confirmation" name="approval_confirmation">

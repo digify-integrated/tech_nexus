@@ -35,7 +35,7 @@ $createdByName = ucwords(strtolower($createdByDetails['file_as'] ?? 'Sales Repre
 // Fetch Footer Company Details (Company ID = 1)
 $footerCompanyDetails = $companyModel->getCompany(1);
 
-// SQL query joining city, state, country for both Company and Lead
+// SQL query joining city, state, country for both Company and Lead (Including financing fields)
 $query = "SELECT q.*, 
                  l.assigned_to as assigned_to, l.first_name, l.middle_name, l.last_name, l.corporate_name, l.email as lead_email, l.phone as lead_phone, l.address as lead_address,
                  lc.city_name as lead_city_name, ls.state_name as lead_state_name, lcn.country_name as lead_country_name,
@@ -88,7 +88,6 @@ $leadAddressParts = array_filter([
 ]);
 $fullLeadAddress = !empty($leadAddressParts) ? implode(', ', $leadAddressParts) : 'N/A';
 
-
 $user = $userModel->getUserByID($data['assigned_to']);
 $createdByName = $user['file_as'] ?? null;
 
@@ -106,7 +105,6 @@ class BlackThemedQuotationPDF extends TCPDF {
     public $companyLogo = null;
     public $resolvedPlaceholder2 = null;
 
-    // Setter method for company details
     public function setCompanyDetails($companyDetails) {
         $this->footerCompanyName = $companyDetails['company_name'] ?? 'Christian General Motors Inc.';
         $this->companyLogo       = $companyDetails['company_logo'] ?? null;
@@ -119,7 +117,6 @@ class BlackThemedQuotationPDF extends TCPDF {
     }
 
     public function Header() {
-        // Solid Deep Black top accent stripe
         $this->SetFillColor(15, 15, 15);
         $this->Rect(0, 0, $this->getPageWidth(), 2.5, 'F');
     }
@@ -135,24 +132,20 @@ class BlackThemedQuotationPDF extends TCPDF {
 
         $footerY = $this->GetY();
 
-        // Placeholder Image beside the thank you note
         if ($this->resolvedPlaceholder2) {
-           $this->Image($this->resolvedPlaceholder2, 10, $footerY - 6, 0, 25, '', '', '', false, 300, '', false, false, 0, false, false, false);
+            $this->Image($this->resolvedPlaceholder2, 10, $footerY, 25, '', '', '', '', false, 300, '', false, false, 0, false, false, false);
         }
 
-        // Footer Thank You Note on the left
         $this->SetXY(65, $footerY + 2);
         $this->SetFont('helvetica', 'B', 12);
         $this->SetTextColor(20, 20, 20);
         $this->Cell(52, 4, 'Thank you for your business interest!', 0, 0, 'L');
 
-        // Company Details below the placeholder image
         $this->SetXY(64.5, $footerY + 8);
         $this->SetFont('helvetica', '', 8);
         $this->SetTextColor(100, 100, 100);
         $this->Cell(75, 4, ' ' . $this->footerCompanyName . ' Tel: ' . $this->footerPhone . ' Email: ' . $this->footerEmail, 0, 0, 'L');
 
-        // Page Numbering right-aligned
         $this->SetXY(145, $footerY + 2);
         $this->SetFont('helvetica', '', 8);
         $this->SetTextColor(120, 120, 120);
@@ -202,9 +195,8 @@ $pdf->AddPage();
 // HEADER SECTION
 // ==========================================
 $startY = $pdf->GetY();
-
-// Company Logo on the Left
 $logoY = $startY;
+
 if ($resolvedLogo) {
     $pdf->Image($resolvedLogo, 15, $logoY, 0, 10, '', '', 'T', true, 300, '', false, false, 0, false, false, false);
 } else {
@@ -220,9 +212,8 @@ $pdf->SetFont('helvetica', '', 8);
 $pdf->SetTextColor(100, 100, 100);
 $pdf->MultiCell(90, 3.5, $companyDetailsText, 0, 'L', false, 0, 15, $logoY + 11, true, 0, false, true, 0, 'T');
 
-// Minimalist Clean Quotation Header Block on the Right Side
 $pdf->SetFont('helvetica', 'B', 20);
-$pdf->SetTextColor(15, 15, 15); // Solid Black
+$pdf->SetTextColor(15, 15, 15);
 $pdf->SetXY(110, $logoY);
 $pdf->Cell(85, 7, 'QUOTATION', 0, 1, 'R');
 
@@ -251,21 +242,20 @@ $pdf->Rect(15, $panelY, $panelWidth, $panelHeight, 'DF');
 $pdf->SetXY(19, $panelY + 3);
 $pdf->SetFont('helvetica', 'B', 8);
 $pdf->SetTextColor(15, 15, 15);
-$pdf->Cell($panelWidth - 8, 4, 'PREPARED FOR:', 0, 1, 'L');
+$pdf->Cell($panelWidth, 4, 'PREPARED FOR:', 0, 1, 'L');
 
 $pdf->SetXY(19, $panelY + 8);
 $pdf->SetFont('helvetica', 'B', 9);
 $pdf->SetTextColor(20, 20, 20);
-$pdf->Cell($panelWidth - 8, 4, $clientName, 0, 1, 'L');
+$pdf->Cell($panelWidth, 4, $clientName, 0, 1, 'L');
 
-// Separated address, phone, and email on each line
 $pdf->SetXY(19, $panelY + 13);
 $pdf->SetFont('helvetica', '', 8);
 $pdf->SetTextColor(100, 100, 100);
 $clientDetailsText = 'Address: ' . $fullLeadAddress . "\n" . 
                      'Phone: ' . ($data['lead_phone'] ?? 'N/A') . "\n" . 
                      'Email: ' . ($data['lead_email'] ?? 'N/A');
-$pdf->MultiCell($panelWidth - 8, 3.5, $clientDetailsText, 0, 'L', false, 0, 19, $panelY + 13, true, 0, false, true, 0, 'T');
+$pdf->MultiCell($panelWidth, 3.5, $clientDetailsText, 0, 'L', false, 0, 19, $panelY + 13, true, 0, false, true, 0, 'T');
 
 // --- CARD 2: ISSUED BY / DATE DETAILS ---
 $card2X = 15 + $panelWidth + 4; 
@@ -287,14 +277,12 @@ $pdf->SetFont('helvetica', '', 8.5);
 $pdf->SetTextColor(20, 20, 20);
 $pdf->Cell(45, 5, $expDate, 0, 1, 'L');
 
-// Added space before the pricing table
 $pdf->Ln(20);
 
 // ==========================================
 // PRICING TABLE (Solid Black Theme)
 // ==========================================
 $rowStartY = $pdf->GetY();
-
 $pdf->SetY($rowStartY + 4);
 
 $pdf->SetDrawColor(200, 200, 200);
@@ -311,24 +299,22 @@ $colTotalWidth = 32;
 $colDiscWidth  = ($discount > 0) ? 30 : 0;
 $colDescWidth  = ($discount > 0) ? 72 : 102; 
 
-// Table Headers
-$pdf->Cell($colDescWidth, 7, 'UNIT DETAILS', 1, 0, 'L', true);
+$pdf->Cell($colDescWidth, 7, 'UNIT DETAILS', 1, 0, 'C', true);
 $pdf->Cell($colQtyWidth, 7, 'QTY', 1, 0, 'C', true);
-$pdf->Cell($colPriceWidth, 7, 'UNIT PRICE', 1, 0, 'R', true);
+$pdf->Cell($colPriceWidth, 7, 'UNIT PRICE', 1, 0, 'C', true);
 if ($discount > 0) {
-    $pdf->Cell($colDiscWidth, 7, 'DISCOUNT', 1, 0, 'R', true);
+    $pdf->Cell($colDiscWidth, 7, 'DISCOUNT', 1, 0, 'C', true);
 }
-$pdf->Cell($colTotalWidth, 7, 'AMOUNT', 1, 1, 'R', true);
+$pdf->Cell($colTotalWidth, 7, 'AMOUNT', 1, 1, 'C', true);
 
 $unitDescription = strtoupper($data['unit_description'] ?? 'TRUCK UNIT');
 $yearModel       = $data['year_model'] ?? 'N/A';
 $unitColor       = $data['color'] ?? 'N/A';
 $unitPrice       = (float)($data['price'] ?? 0);
 $quantity        = (int)($data['quantity'] ?? 1);
-$total           = ($unitPrice - $discount) * $quantity;
+$total           = (($unitPrice - $discount) * $quantity);
 
 $rowStartY = $pdf->GetY();
-// Dynamically increase row height when discount column is visible to accommodate wrapped description and image
 $rowHeight = ($discount > 0) ? 48 : 42;
 
 $pdf->SetFillColor(255, 255, 255);
@@ -345,25 +331,22 @@ if ($discount > 0) {
 
 $pdf->SetTextColor(20, 20, 20);
 
-// Description Texts with MultiCell Wrapping Support
 $pdf->SetXY(17, $rowStartY + 3);
 $pdf->SetFont('helvetica', 'B', 9);
 $pdf->SetTextColor(15, 15, 15);
-$pdf->MultiCell($colDescWidth - 4, 4.5, $unitDescription, 0, 'L', false, 1, 17, $rowStartY + 3, true);
+$pdf->MultiCell($colDescWidth, 4.5, $unitDescription, 0, 'L', false, 1, 17, $rowStartY + 3, true);
 
 $pdf->SetXY(17, $pdf->GetY() + 1);
 $pdf->SetFont('helvetica', '', 8);
 $pdf->SetTextColor(100, 100, 100);
-$pdf->Cell($colDescWidth - 4, 4, 'Model Year: ' . $yearModel . '   |   Exterior Color: ' . $unitColor, 0, 1, 'L');
+$pdf->Cell($colDescWidth, 4, 'Model Year: ' . $yearModel . '   |   Exterior Color: ' . $unitColor, 0, 1, 'L');
 
 $resolvedTruckImage = resolveImagePath($data['quotation_image'] ?? '');
-
 if (!$resolvedTruckImage && !empty($data['subcategory_default_image'])) {
     $resolvedTruckImage = resolveImagePath($data['subcategory_default_image']);
 }
 
 if ($resolvedTruckImage) {
-    // Position image dynamically below the text to prevent any overlap
     $imageY = max($rowStartY + 17, $pdf->GetY() + 2);
     $pdf->Image($resolvedTruckImage, 17, $imageY, 42, 20, '', '', '', false, 300, '', false, false, 0, 'CM');
 }
@@ -377,12 +360,12 @@ $pdf->Cell($colQtyWidth, 5, $quantity, 0, 0, 'C');
 
 $currentX += $colQtyWidth;
 $pdf->SetXY($currentX, $rowStartY + 4);
-$pdf->Cell($colPriceWidth - 3, 5, number_format($unitPrice, 2), 0, 0, 'R');
+$pdf->Cell($colPriceWidth, 5, number_format($unitPrice, 2), 0, 0, 'C');
 
 if ($discount > 0) {
     $currentX += $colPriceWidth;
     $pdf->SetXY($currentX, $rowStartY + 4);
-    $pdf->Cell($colDiscWidth - 3, 5, number_format($discount, 2), 0, 0, 'R');
+    $pdf->Cell($colDiscWidth, 5, number_format($discount, 2), 0, 0, 'C');
     $currentX += $colDiscWidth;
 } else {
     $currentX += $colPriceWidth;
@@ -391,9 +374,47 @@ if ($discount > 0) {
 $pdf->SetXY($currentX, $rowStartY + 4);
 $pdf->SetFont('helvetica', 'B', 9);
 $pdf->SetTextColor(15, 15, 15);
-$pdf->Cell($colTotalWidth - 3, 5, number_format($total, 2), 0, 1, 'R');
+$pdf->Cell($colTotalWidth, 5, number_format($total, 2), 0, 1, 'R');
 
 $pdf->SetY($rowStartY + $rowHeight + 4);
+
+// ==========================================
+// FINANCING OPTIONS TABLE (If Payment Type is Installment)
+// ==========================================
+if (isset($data['payment_type']) && strtolower($data['payment_type']) === 'installment') {
+    // Collect/Calculate financing values from database record
+    $dpType   = $data['down_payment_type'] ?? 'Fixed';
+    $dpVal    = (float)($data['down_payment_value'] ?? 0);
+    $termMos  = (int)($data['installment_term_months'] ?? 0);
+    $annualInt = (float)($data['interest_rate_annual'] ?? 0);
+    $down_payment_amount = (float)($data['down_payment_amount'] ?? 0);
+    
+    // Compute or fetch monthly amortization (Example calculation if monthly_amortization column exists or computed)
+    // If you store monthly amortization directly in database, use $data['monthly_amortization']
+    $monthlyAmort = (isset($data['monthly_amortization']) && $data['monthly_amortization'] > 0) 
+                    ? (float)$data['monthly_amortization'] 
+                    : 0; // Fallback or compute if needed
+
+    $financingHtml = '
+    <div style="margin-bottom: 10px;">
+        <b style="font-size: 9pt; color: #0f0f0f;">FINANCING OPTIONS</b><br/>
+    </div>
+    <table border="1" cellpadding="5" cellspacing="0" style="width: 100%; font-size: 8pt; border-color: #dcdcdc;">
+        <tr bgcolor="#151515" style="color: #ffffff; font-weight: bold;">
+            <th width="35%" style="color: #ffffff; text-align: center">DOWNPAYMENT</th>
+            <th width="30%" style="color: #ffffff; text-align: center">TERM</th>
+            <th width="35%" style="color: #ffffff; text-align: center">MONTHLY AMORTIZATION</th>
+        </tr>
+        <tr>
+            <td style="color: #333333; text-align: center">P ' . number_format($down_payment_amount, 2) . '</td>
+            <td style="color: #333333; text-align: center">' . $termMos . ' Months</td>
+            <td style="color: #333333; font-weight: bold; text-align: center;">P ' . number_format($monthlyAmort, 2) . '</td>
+        </tr>
+    </table>';
+
+    $pdf->writeHTML($financingHtml, true, false, true, false, '');
+    $pdf->Ln(2);
+}
 
 // ==========================================
 // INCLUSIONS & DELIVERY TERMS GRID
@@ -429,7 +450,6 @@ $termsHtml = '
 </table>';
 
 $pdf->writeHTML($termsHtml, true, false, true, false, '');
-
 $pdf->Ln(4);
 
 // ==========================================
@@ -437,7 +457,6 @@ $pdf->Ln(4);
 // ==========================================
 $sigY = $pdf->GetY();
 
-// Prepared By (Left Block)
 $pdf->SetXY(15, $sigY);
 $pdf->SetFont('helvetica', '', 8);
 $pdf->SetTextColor(120, 120, 120);
@@ -467,7 +486,6 @@ if (!empty($workEmail)) {
     $pdf->Cell(80, 4, 'Email: ' . $workEmail, 0, 1, 'L');
 }
 
-// Conforme / Acceptance (Right Block)
 $pdf->SetXY(115, $sigY);
 $pdf->SetFont('helvetica', '', 8);
 $pdf->SetTextColor(120, 120, 120);
